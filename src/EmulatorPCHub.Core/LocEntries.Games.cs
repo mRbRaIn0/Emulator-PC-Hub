@@ -72,6 +72,12 @@ internal static partial class Entries
         A("CTGP Deluxe aktiv", "CTGP Deluxe active"); A("CTGP Deluxe bereit", "CTGP Deluxe ready"); A("CTGP Deluxe nicht installiert", "CTGP Deluxe not installed");
         A("Keine eigenen DLC-Dateien gefunden", "No own DLC files found");
         A("Kein Update gefunden (CTGP Deluxe braucht Version 3.0.3)", "No update found (CTGP Deluxe needs version 3.0.3)");
+        A("CTGP Deluxe startet automatisch mit Version 3.0.3 ✓", "CTGP Deluxe starts with version 3.0.3 automatically ✓");
+        A("Jede Spielversion hat ihren eigenen Spielstand.", "Each game version keeps its own save.");
+        A("Bibliothek wird noch gelesen …", "Still reading the library …");
+        A("Spielversion", "Game version"); A("Neueste", "Newest"); A("Update 3.0.3 fehlt", "Update 3.0.3 missing");
+        A("CTGP Deluxe braucht das Update 3.0.3 (eigene Datei in den Switch-Updates-Ordner legen).", "CTGP Deluxe needs update 3.0.3 (put your own file into the Switch updates folder).");
+        A("Eden läuft noch – bitte zuerst beenden, damit der Spielstand sicher gewechselt wird.", "Eden is still running – close it first so the save can be switched safely.");
         A("Spielversion passt zu CTGP Deluxe ✓", "Game version matches CTGP Deluxe ✓"); A("CTGP Deluxe installieren", "Install CTGP Deluxe");
         A("Switch-Emulator unter Komponenten installieren", "Install the Switch emulator under Components");
         A("Eigenen Dump hinzufügen, um zu spielen", "Add your own dump to play"); A("Eigene Keys fehlen (prod.keys)", "Your own keys are missing (prod.keys)");

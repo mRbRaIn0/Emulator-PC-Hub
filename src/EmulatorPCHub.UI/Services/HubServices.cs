@@ -56,7 +56,7 @@ public sealed class HubServices
         Pipeline = new LaunchPipeline(LaunchLog);
         Presets = new PresetService(paths, Backups);
         SwitchMods = new SwitchModManager(paths, Backups, () => Adapters.Switch);
-        MarioKart8 = new MarioKart8DeluxeService(SwitchMods, () => Adapters.Switch, Library);
+        MarioKart8 = new MarioKart8DeluxeService(SwitchMods, () => Adapters.Switch, Library, Backups);
         RetroRewind = new RetroRewindService(Adapters.Dolphin, paths);
         GraphicPacks = new CemuGraphicPackService(Adapters.Cemu, Backups);
         Installer = new ComponentInstaller(paths, Backups);
@@ -98,8 +98,10 @@ public sealed class HubServices
         var ww = Adapters.WheelWizard.ReadConfig().GameLocation;
         if (!string.IsNullOrWhiteSpace(ww) && File.Exists(ww))
             extra.Add(new ScanRoot(Path.GetDirectoryName(ww)!, HubPlatform.Wii));
-        return Library.RefreshAsync(extra, ct);
+        return _scan = Library.RefreshAsync(extra, ct);
     }
+
+    private Task<ScanResult>? _scan;
 
     // ------------------------------------------------------------------
     // Spielstart
@@ -120,6 +122,14 @@ public sealed class HubServices
     public async Task<LaunchOutcome> LaunchAsync(GameEntry game, GamePreset? preset, IHubWindow? window,
         IProgress<LaunchProgress>? progress, CancellationToken ct = default)
     {
+        // Updates/DLCs sind erst nach dem Bibliotheks-Scan bekannt – sonst gälte 3.0.3 kurz nach dem Start als fehlend
+        if (game.Platform == HubPlatform.Switch && Library.LastScan == null)
+            await (_scan ?? RefreshLibraryAsync(ct));
+
+        // Ohne Auswahl gilt die zuletzt gewählte Edition – sonst passten Spielversion und Mods nicht zusammen
+        if (preset == null && game.Special == SpecialPage.MarioKart8Deluxe)
+            preset = Presets.Active(game, Config.Current.MarioKart8Deluxe.Preset);
+
         IEmulatorAdapter adapter;
         try
         {
@@ -153,7 +163,8 @@ public sealed class HubServices
         Func<Task>? apply = null;
         if (game.Special == SpecialPage.MarioKart8Deluxe && preset != null)
         {
-            apply = () => MarioKart8.ApplyPresetAsync(preset, Config.Current.MarioKart8Deluxe.CustomMods);
+            apply = () => MarioKart8.ApplyPresetAsync(preset, Config.Current.MarioKart8Deluxe.CustomMods,
+                customVersion: Config.Current.MarioKart8Deluxe.CustomVersion);
             // eigene Updates/DLCs vor dem Start eintragen
             try { MarioKart8.RegisterAddOns(); }
             catch (Exception ex) { HubLog.Warn("DLC/Update-Registrierung fehlgeschlagen", ex); }

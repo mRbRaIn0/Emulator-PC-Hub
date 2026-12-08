@@ -166,7 +166,7 @@ downloaded automatically:
 
 ## Installation
 
-1. Download the package `Emulator-PC-Hub-v1.4-win-x64.zip` from [Releases](../../releases).
+1. Download the package `Emulator-PC-Hub-v1.5-win-x64.zip` from [Releases](../../releases).
 2. Extract it to any **writable** folder, e.g. `D:\Emulator PC Hub\` (not to `C:\Program Files`, otherwise the hub
    falls back to `%LOCALAPPDATA%\EmulatorPCHub`).
 3. Start `Emulator PC Hub.exe`.

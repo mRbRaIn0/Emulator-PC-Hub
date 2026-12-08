@@ -21,7 +21,16 @@ public sealed partial class MarioKart8DeluxePage : Page, IHubPage
     public MarioKart8DeluxePage()
     {
         InitializeComponent();
+        // Ist der Scan nach dem Hub-Start erst später fertig, zeigt die Seite die Update-Versionen dann an
+        Loaded += (_, _) => App.Hub.Library.Changed += OnLibraryChanged;
+        Unloaded += (_, _) => App.Hub.Library.Changed -= OnLibraryChanged;
     }
+
+    private void OnLibraryChanged(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(() =>
+    {
+        _vm.Reload();
+        Build(keepFocus: true);
+    });
 
     public void OnShown()
     {
@@ -53,8 +62,17 @@ public sealed partial class MarioKart8DeluxePage : Page, IHubPage
                 Build(keepFocus: true);
             }));
 
+        if (_vm.Versions.Count > 1)
+            Left.Children.Add(Ui.Subtle("Jede Spielversion hat ihren eigenen Spielstand."));
+
         if (_vm.ShowCustomMods)
         {
+            if (_vm.Versions.Count > 1)
+                Left.Children.Add(Ui.Dropdown("Spielversion", [("", "Neueste"), .. _vm.Versions.Select(v => (v, v))], _vm.CustomVersion, v =>
+                {
+                    _vm.SetCustomVersion(v);
+                    Build(keepFocus: true);
+                }));
             Left.Children.Add(Ui.Header("Eigene Mod-Konfiguration"));
             if (_vm.CustomMods.Count == 0)
                 Left.Children.Add(Ui.Subtle("Noch keine Mods vorhanden. Mods-Seite → Mod importieren."));

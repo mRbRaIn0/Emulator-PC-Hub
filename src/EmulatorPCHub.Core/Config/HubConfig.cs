@@ -182,6 +182,8 @@ public sealed class MarioKart8DeluxeConfig
     [JsonPropertyName("gameFile")] public string GameFile { get; set; } = "";
     [JsonPropertyName("preset")] public string Preset { get; set; } = "mk8dx-vanilla";
     [JsonPropertyName("customMods")] public List<string> CustomMods { get; set; } = [];
+    /// <summary>Spielversion der Custom-Edition (z. B. "3.0.3"); leer = neueste.</summary>
+    [JsonPropertyName("customVersion")] public string CustomVersion { get; set; } = "";
 }
 
 public sealed class LaunchConfig

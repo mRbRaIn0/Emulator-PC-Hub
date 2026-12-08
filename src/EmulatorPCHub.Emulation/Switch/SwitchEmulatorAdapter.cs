@@ -31,6 +31,9 @@ public abstract class SwitchEmulatorAdapter : AdapterBase
     /// <summary>Trägt Updates und DLCs (eigene Dumps) für ein Spiel im Emulator ein.</summary>
     public abstract void RegisterAddOns(string titleId, IEnumerable<SwitchAddOnFile> updates, IEnumerable<SwitchAddOnFile> dlcs);
 
+    /// <summary>Legt fest, mit welcher der eingetragenen Update-Versionen ein Spiel startet.</summary>
+    public abstract void SelectUpdateVersion(string titleId, int version, IReadOnlyCollection<int> available);
+
     public abstract IReadOnlyList<string> RegisteredDlcPaths(string titleId);
     public abstract string? SelectedUpdatePath(string titleId);
 

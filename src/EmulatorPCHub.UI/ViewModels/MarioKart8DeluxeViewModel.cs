@@ -26,6 +26,8 @@ public sealed partial class MarioKart8DeluxeViewModel : ObservableObject
 
     public ObservableCollection<OptionItem> Editions { get; } = [];
     public ObservableCollection<ModToggleItem> CustomMods { get; } = [];
+    /// <summary>Vorhandene Update-Versionen (für die Auswahl der Custom-Edition).</summary>
+    public List<string> Versions { get; } = [];
 
     [ObservableProperty] private string _gameText = "";
     [ObservableProperty] private bool _hasGame;
@@ -77,11 +79,13 @@ public sealed partial class MarioKart8DeluxeViewModel : ObservableObject
         DlcText = addons.DlcFilesFound == 0
             ? "Keine eigenen DLC-Dateien gefunden"
             : $"{addons.DlcFilesFound} DLC-Datei(en) gefunden, {addons.DlcRegistered} im Emulator eingetragen";
-        UpdateText = addons.UpdateFile == null
-            ? "Kein Update gefunden (CTGP Deluxe braucht Version 3.0.3)"
-            : $"Update: {addons.UpdateVersionText ?? Path.GetFileName(addons.UpdateFile)}";
-        CompatText = addons.UpdateFile == null ? "" : addons.UpdateMatchesCtgp
-            ? "Spielversion passt zu CTGP Deluxe ✓"
+        Versions.Clear();
+        Versions.AddRange(_hub.MarioKart8.UpdateFiles().OrderBy(u => u.Version ?? 0)
+            .Select(u => MarioKart8DeluxeService.VersionText(u)).OfType<string>().Distinct());
+        string? VersionOf(PresetKind kind) => MarioKart8DeluxeService.VersionText(_hub.MarioKart8.UpdateFor(kind, cfg.CustomVersion));
+        var ctgpVersion = VersionOf(PresetKind.CtgpDeluxe);
+        CompatText = addons.UpdateFile == null ? "" : ctgpVersion != null
+            ? "CTGP Deluxe startet automatisch mit Version 3.0.3 ✓"
             : $"Hinweis: CTGP Deluxe 1.1.1 funktioniert nur mit Version {MarioKart8DeluxeService.CtgpRequiredGameVersion}";
 
         Editions.Clear();
@@ -95,10 +99,13 @@ public sealed partial class MarioKart8DeluxeViewModel : ObservableObject
                 Features = p.Features,
                 IsSelected = p.Id == cfg.Preset,
             };
-            if (p.Kind == PresetKind.CtgpDeluxe && !ctgp.Installed)
+            if (VersionOf(p.Kind) is { } version)
+                item.Status = $"Version {version}";
+            var scanned = _hub.Library.LastScan != null;
+            if (p.Kind == PresetKind.CtgpDeluxe && (!ctgp.Installed || (scanned && ctgpVersion == null)))
             {
                 item.IsAvailable = false;
-                item.Status = "CTGP Deluxe installieren";
+                item.Status = !ctgp.Installed ? "CTGP Deluxe installieren" : "Update 3.0.3 fehlt";
             }
             Editions.Add(item);
         }
@@ -109,6 +116,9 @@ public sealed partial class MarioKart8DeluxeViewModel : ObservableObject
         foreach (var mod in _hub.SwitchMods.List(KnownGames.MarioKart8DeluxeTitleId, game.Title))
             CustomMods.Add(new ModToggleItem { Mod = mod, IsChecked = cfg.CustomMods.Contains(mod.Name) });
         ShowCustomMods = Editions.FirstOrDefault(e => e.IsSelected)?.Id == "mk8dx-custom";
+        var used = VersionOf(SelectedPreset.Kind);
+        UpdateText = _hub.Library.LastScan == null ? "Bibliothek wird noch gelesen …"
+            : used == null ? "Kein Update gefunden (CTGP Deluxe braucht Version 3.0.3)" : $"Update: {used}";
 
         if (!install.IsInstalled)
             (ReadyText, CanPlay) = ("Switch-Emulator unter Komponenten installieren", false);
@@ -127,6 +137,14 @@ public sealed partial class MarioKart8DeluxeViewModel : ObservableObject
         foreach (var e in Editions)
             e.IsSelected = e == item;
         _hub.Config.Update(c => c.MarioKart8Deluxe.Preset = item.Id);
+        Reload();
+    }
+
+    public string CustomVersion => _hub.Config.Current.MarioKart8Deluxe.CustomVersion;
+
+    public void SetCustomVersion(string version)
+    {
+        _hub.Config.Update(c => c.MarioKart8Deluxe.CustomVersion = version);
         Reload();
     }
 

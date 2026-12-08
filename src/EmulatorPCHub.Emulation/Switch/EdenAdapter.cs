@@ -187,6 +187,44 @@ public sealed class EdenAdapter : SwitchEmulatorAdapter
         HubLog.Info($"Eden: {updateList.Count} Update(s), {dlcList.Count} DLC(s) für {titleId} über {folders.Count} Ordner eingebunden");
     }
 
+    /// <summary>
+    /// Eden hält mehrere Update-Versionen aus den externen Ordnern und lässt einzelne abschalten: <c>[DisabledAddOns]</c>
+    /// enthält je Title-ID (dezimal) eine Liste, Einträge <c>Update@&lt;Version&gt;</c>. Alle anderen Einträge bleiben.
+    /// </summary>
+    public override void SelectUpdateVersion(string titleId, int version, IReadOnlyCollection<int> available)
+    {
+        const string section = "DisabledAddOns";
+        var id = Convert.ToUInt64(titleId, 16).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        EditConfig(ini =>
+        {
+            var size = int.TryParse(ini.Get(section, "size"), out var s) ? s : 0;
+            var index = Enumerable.Range(1, size).FirstOrDefault(i => ini.Get(section, $@"{i}\title_id") == id);
+            if (index == 0)
+            {
+                index = size + 1;
+                ini.SetRaw(section, "size", index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                ini.Set(section, $@"{index}\title_id", id);
+            }
+            var list = $@"{index}\disabled\";
+            var count = int.TryParse(ini.Get(section, list + "size"), out var c) ? c : 0;
+            var current = Enumerable.Range(1, count).Select(i => ini.Get(section, $@"{list}{i}\d") ?? "").ToList();
+            var wanted = current.Where(e => e.Length > 0 && e != "Update" && !e.StartsWith("Update@", StringComparison.Ordinal))
+                .Concat(available.Where(v => v != version).Order().Select(v => $"Update@{v}"))
+                .ToList();
+            if (wanted.SequenceEqual(current))
+                return false;
+            for (var i = 1; i <= count; i++)
+            {
+                ini.Remove(section, $@"{list}{i}\d");
+                ini.Remove(section, $@"{list}{i}\d\default");
+            }
+            for (var i = 0; i < wanted.Count; i++)
+                ini.Set(section, $@"{list}{i + 1}\d", wanted[i]);
+            ini.SetRaw(section, list + "size", wanted.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            return true;
+        });
+    }
+
     private AddOnState? ReadAddOns(string titleId)
     {
         var file = AddOnFile(titleId);
