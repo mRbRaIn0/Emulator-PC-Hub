@@ -317,14 +317,14 @@ public sealed class HubServices
     }
 
     /// <summary>Installiert WiiCompiled mit dem Mario-Kart-Wii-Dump des Benutzers.</summary>
-    public async Task<int> InstallWiiCompiledAsync(IProgress<WiiCompiledProgress> progress, CancellationToken ct)
+    public async Task<int> InstallWiiCompiledAsync(bool downloadRetroWfc, IProgress<WiiCompiledProgress> progress, CancellationToken ct)
     {
         var game = Library.Find(KnownGames.MarioKartWiiId);
         var problem = WiiCompiledAdapter.ValidateDump(game);
         if (problem != null)
             throw new LaunchException(problem);
         var rr = RetroRewind.Layout;
-        return await Adapters.WiiCompiled.InstallAsync(game!.Path, rr?.DataFolder, progress, ct);
+        return await Adapters.WiiCompiled.InstallAsync(game!.Path, rr?.DataFolder, downloadRetroWfc, progress, ct);
     }
 
     /// <summary>Alle Komponenten mit installiertem Stand (ohne Netzwerk).</summary>

@@ -69,6 +69,8 @@ and **does not download any of these**. Everything that is played is provided by
 - Optional compatibility layer via PadForge (virtual Xbox controller), only when an emulator does not support a
   controller directly
 - Support for original motion remotes via Bluetooth or DolphinBar
+- **Phone as controller** (Android and iPhone, no app): switch it on under *Controllers*, scan the QR code and the phone
+  shows a gamepad in its browser (needs PadForge, see [Phone as controller](#phone-as-controller))
 
 **Mods & presets**
 - Per-game mod management: enable/disable mods, the hub switches them at launch to match the chosen edition
@@ -113,7 +115,7 @@ from the official site and install them in the hub under **Components → “Ins
 | Azahar | Emulator | https://azahar-emu.org | Windows ZIP with `azahar.exe` |
 | WiiCompiled | Engine (optional) | https://github.com/patchzyy/Wiicompiled | `WiiCompiled-Setup.exe` |
 | Wheel Wizard | Mod tool (optional) | https://github.com/TeamWheelWizard/WheelWizard | `WheelWizard.exe` |
-| PadForge | Controller layer (optional) | https://github.com/hifihedgehog/PadForge | Windows ZIP with `PadForge.exe` |
+| PadForge | Controller layer, phone as controller (optional) | https://github.com/hifihedgehog/PadForge | Windows ZIP with `PadForge.exe` |
 | Retro Rewind | Mod (optional) | https://rwfc.net | complete package as ZIP |
 | CTGP-DX | Mod (optional) | https://www.ctgpdx.com | ZIP or extracted folder |
 
@@ -166,7 +168,7 @@ downloaded automatically:
 
 ## Installation
 
-1. Download the package `Emulator-PC-Hub-v1.5-win-x64.zip` from [Releases](../../releases).
+1. Download the package `Emulator-PC-Hub-v1.6-win-x64.zip` from [Releases](../../releases).
 2. Extract it to any **writable** folder, e.g. `D:\Emulator PC Hub\` (not to `C:\Program Files`, otherwise the hub
    falls back to `%LOCALAPPDATA%\EmulatorPCHub`).
 3. Start `Emulator PC Hub.exe`.
@@ -225,6 +227,25 @@ The environment variable `EPCHUB_ROOT=<path>` sets the data folder.
 
 ---
 
+## Phone as controller
+
+Android and iPhone work as additional gamepads through the browser. The hub uses the web controller of
+[PadForge](https://github.com/hifihedgehog/PadForge) (version 6 or newer), which you install under *Components*.
+
+1. In the hub open **Controllers** and switch on **Phone as controller**. The first time, Windows asks for admin rights
+   and PadForge installs its HIDMaestro driver.
+2. Connect the phone to the same Wi-Fi, scan the QR code and accept the certificate warning once. The code opens the
+   **Hub Touch** layout (sticks and buttons at the screen edges, where your thumbs are). Tap the pencil on the phone
+   to move buttons around; your arrangement is kept.
+3. Once: in PadForge select **Xbox #1** → **Add device** → **Hub Touch**, or without an Xbox controller yet
+   **Devices** → **Use It** → **Xbox** (*PadForge open (advanced)* in the hub brings the window up).
+
+The phone then appears as an Xbox controller on the next free player slot. It offers buttons and sticks; touchscreen and
+motion controls of DS, 3DS and Wii U are not covered. Rumble works on Android, not on iPhone. PadForge has to run for
+this: the hub starts it (with the Windows admin prompt), or enable *Start at Login* in PadForge to avoid the prompt.
+
+---
+
 ## Folder structure
 
 ```
@@ -259,6 +280,11 @@ Source code (this repository):
 ## Network & privacy
 
 - The hub **downloads no files**: no games, keys, firmware, emulators, tools or mods.
+- *Phone as controller* is off by default. While it is on, PadForge runs a web server in your local network (port 8080,
+  HTTPS with a self-signed certificate) and adds a Windows firewall rule for it. Use it only in your own home network;
+  switching it off closes the server.
+- When installing WiiCompiled with Retro Rewind the hub asks whether its setup may download the small Retro WFC
+  component from rwfc.net (needed for online play). Without your consent nothing is downloaded.
 - On the *Components* page the hub only queries the **current version number and changelog** from the projects'
   official release feeds (GitHub API, dolphin-emu.org, git.eden-emu.dev, rwfc.net) so you can see whether an update
   exists. You download the update yourself.
@@ -290,7 +316,7 @@ Requirements: Windows 10/11 x64, [.NET 10 SDK](https://dotnet.microsoft.com/down
    Result: `App\Emulator PC Hub.exe` (self-contained, including Windows App SDK). `-SkipTests` skips the tests.
 
 NuGet dependencies (fetched via NuGet during the build): Microsoft.WindowsAppSDK, Microsoft.Data.Sqlite,
-CommunityToolkit.Mvvm, and xUnit for the tests.
+CommunityToolkit.Mvvm, QRCoder, and xUnit for the tests.
 
 ---
 

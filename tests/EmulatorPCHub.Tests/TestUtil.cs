@@ -34,8 +34,15 @@ public sealed class TempHub : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(Root, recursive: true); }
-        catch (IOException) { }
+        try
+        {
+            // Verknüpfungen (switch-next\user) zuerst lösen – Directory.Delete scheitert beim rekursiven Löschen an Junctions
+            var links = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 };
+            foreach (var dir in new DirectoryInfo(Root).GetDirectories("*", links).Where(d => d.LinkTarget != null))
+                dir.Delete();
+            Directory.Delete(Root, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }
 

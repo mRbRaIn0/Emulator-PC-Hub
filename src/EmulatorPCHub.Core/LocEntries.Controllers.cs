@@ -199,7 +199,26 @@ internal static partial class Entries
         A("Beim ersten Start installiert PadForge den Treiber HIDMaestro für virtuelle Controller. Danach startet der Hub ", "On first start PadForge installs the HIDMaestro driver for virtual controllers. After that the hub starts ");
         A("PadForge bei Bedarf automatisch im Hintergrund und schaltet die Profile selbst um.\n\nJetzt starten?", "PadForge automatically in the background when needed and switches the profiles itself.\n\nStart now?");
         A("PadForge wird gestartet …", "Starting PadForge …");
-        A("PadForge läuft und ist mit dem Hub verbunden ✓ Weise dort einmal deine Controller einem virtuellen Xbox-Slot zu (Add Controller).", "PadForge is running and connected to the hub ✓ Assign your controllers to a virtual Xbox slot there once (Add Controller).");
-        A("PadForge antwortet noch nicht. Falls ein Fenster offen ist: Ersteinrichtung abschließen und unter Profiles „Allow External Control“ einschalten.", "PadForge is not responding yet. If a window is open: finish the initial setup and enable “Allow External Control” under Profiles.");
+        A("PadForge läuft und ist mit dem Hub verbunden ✓ Weise dort einmal deine Controller einem virtuellen Xbox-Slot zu („Controller hinzufügen“).", "PadForge is running and connected to the hub ✓ Assign your controllers to a virtual Xbox slot there once (Add Controller).");
+        A("PadForge antwortet noch nicht. Falls ein Fenster offen ist: Ersteinrichtung abschließen und unter Extras → Automation den Zugriff einschalten.", "PadForge is not responding yet. If a window is open: finish the initial setup and turn access on under Extras → Automation.");
+        A("Handy als Controller", "Phone as controller");
+        A("Android und iPhone ohne App: Das Handy zeigt im Browser ein Gamepad, am PC ist es ein weiterer Controller.", "Android and iPhone without an app: the phone shows a gamepad in its browser, the PC sees one more controller.");
+        A("Dafür braucht der Hub PadForge (Komponenten → PadForge).", "The hub needs PadForge for this (Components → PadForge).");
+        A("Jetzt starten", "Start now");
+        A("Nur im eigenen Heimnetz verwenden. Vibration geht auf Android, nicht auf dem iPhone. ", "Use it only in your own home network. Rumble works on Android, not on iPhone. ");
+        A("Touchscreen und Bewegungssteuerung der Konsolen übernimmt das Handy nicht.", "The phone does not replace the consoles' touchscreen or motion controls.");
+        A("PadForge läuft, aber der Web Controller antwortet nicht. In PadForge unter Extras → Web-Controller einschalten.", "PadForge is running but the web controller does not answer. Turn it on in PadForge under Extras → Web Controller.");
+        A("PadForge muss neu starten: bitte im Infobereich beenden und dann „Jetzt starten“ wählen.", "PadForge has to restart: quit it from the notification area, then choose “Start now”.");
+        A("Kein Netzwerk gefunden – PC und Handy müssen im selben WLAN/LAN sein.", "No network found – PC and phone have to be in the same Wi-Fi/LAN.");
+        A("PadForge läuft noch nicht. Beim Start fragt Windows nach Admin-Rechten.", "PadForge is not running yet. Windows asks for admin rights when it starts.");
+        A("1. Handy ins selbe WLAN bringen und den Code mit der Kamera scannen.", "1. Connect the phone to the same Wi-Fi and scan the code with the camera.");
+        A("2. Die Zertifikatswarnung im Browser einmal bestätigen.", "2. Accept the certificate warning in the browser once.");
+        A("3. Einmal in PadForge zuweisen: „Xbox #1“ → „Gerät hinzufügen“ → „Hub Touch“ (ohne Xbox-Controller: „Geräte“ → „Verwenden“ → „Xbox“).", "3. Assign it once in PadForge: “Xbox #1” → “Add device” → “Hub Touch” (without an Xbox controller: “Devices” → “Use It” → “Xbox”).");
+        A("Tasten anders anordnen: am Handy auf das Stift-Symbol tippen, verschieben und speichern.", "To rearrange the buttons, tap the pencil on the phone, drag them and save.");
+        A("Lädt die Seite nicht: prüfen, ob die Windows-Firewall PadForge erlaubt.", "If the page does not load, check that the Windows firewall allows PadForge.");
+        A("Das hat nicht geklappt. Details unter Einstellungen → Logs.", "That did not work. Details under Settings → Logs.");
+        A("Handy-Controller bereit", "Phone controller ready");
+        A("PadForge ließ sich nicht beenden – bitte im Infobereich schließen, sonst bleibt der Server im Netz offen.", "PadForge could not be closed – please quit it from the notification area, otherwise the server stays open on the network.");
+        A("Handy-Controller nicht bereit", "Phone controller not ready");
     }
 }

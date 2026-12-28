@@ -17,6 +17,7 @@ public sealed class ControllerProfileStore
         [JsonPropertyName("useCompatibilityLayer")] public bool UseCompatibilityLayer { get; set; } = true;
         [JsonPropertyName("realWiimotesInFreeSlots")] public bool RealWiimotesInFreeSlots { get; set; } = true;
         [JsonPropertyName("confirmWithSouth")] public bool ConfirmWithSouth { get; set; } = true;
+        [JsonPropertyName("phoneController")] public bool PhoneController { get; set; }
     }
 
     private readonly string _file;
@@ -37,6 +38,17 @@ public sealed class ControllerProfileStore
         set
         {
             _data.UseCompatibilityLayer = value;
+            Save();
+        }
+    }
+
+    /// <summary>Handy als Controller: PadForge samt Web Controller mit dem Hub starten.</summary>
+    public bool PhoneController
+    {
+        get => _data.PhoneController;
+        set
+        {
+            _data.PhoneController = value;
             Save();
         }
     }

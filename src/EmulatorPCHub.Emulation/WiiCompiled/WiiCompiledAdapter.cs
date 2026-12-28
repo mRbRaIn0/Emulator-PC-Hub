@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using EmulatorPCHub.Core;
 using EmulatorPCHub.Core.Config;
 using EmulatorPCHub.Core.Logging;
@@ -106,6 +107,8 @@ public sealed class WiiCompiledAdapter : AdapterBase
         var install = FindInstall()
                       ?? throw new LaunchException("WiiCompiled ist noch nicht installiert. Auf der Mario-Kart-Wii-Seite → „WiiCompiled installieren“.");
         var retro = request.Preset?.Kind == PresetKind.RetroRewind;
+        if (retro)
+            RepairRetroRewindPath(Path.GetDirectoryName(install.InstallDir)!);
         return new LaunchSpec
         {
             FileName = install.SetupExe,
@@ -113,6 +116,36 @@ public sealed class WiiCompiledAdapter : AdapterBase
             WorkingDirectory = install.InstallDir,
             Description = retro ? $"WiiCompiled {install.Version}: Retro Rewind" : $"WiiCompiled {install.Version}: Mario Kart Wii",
         };
+    }
+
+    /// <summary>
+    /// WiiCompiled merkt sich den Retro-Rewind-Ordner in <c>UserData\Config.toml</c>. Gibt es ihn dort nicht mehr (Wheel
+    /// Wizard 2.6.16 verschiebt ihn in den eigenen Datenordner), wird der Pfad auf den neuen Ort gesetzt.
+    /// </summary>
+    public void RepairRetroRewindPath(string portableRoot)
+    {
+        var config = Path.Combine(portableRoot, "UserData", "Config.toml");
+        var moved = Path.Combine(_wheelWizard.DataFolder(), "RetroRewind", "RetroRewind6");
+        if (!File.Exists(config) || !Directory.Exists(moved))
+            return;
+        try
+        {
+            var lines = File.ReadAllLines(config);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var match = Regex.Match(lines[i], "^\\s*retro_rewind_root\\s*=\\s*\"(?<path>.*)\"\\s*$");
+                if (!match.Success || Directory.Exists(match.Groups["path"].Value.Replace(@"\\", @"\")))
+                    continue;
+                lines[i] = $"retro_rewind_root = \"{moved.Replace(@"\", @"\\")}\"";
+                File.WriteAllLines(config, lines);
+                HubLog.Info($"WiiCompiled: Retro-Rewind-Pfad neu gesetzt → {moved}");
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            HubLog.Warn("WiiCompiled: Retro-Rewind-Pfad konnte nicht angepasst werden", ex);
+        }
     }
 
     /// <summary>Prüft, ob ein Dump für WiiCompiled geeignet ist (PAL RMCP01).</summary>
@@ -128,21 +161,31 @@ public sealed class WiiCompiledAdapter : AdapterBase
     /// <summary>
     /// Installiert WiiCompiled über das offizielle Setup (still, portabel). Braucht viel Zeit und ~20 GB freien Platz.
     /// </summary>
-    public async Task<int> InstallAsync(string gameFile, string? retroRewindDir, IProgress<WiiCompiledProgress>? progress,
-        CancellationToken ct)
+    public async Task<int> InstallAsync(string gameFile, string? retroRewindDir, bool downloadRetroWfc,
+        IProgress<WiiCompiledProgress>? progress, CancellationToken ct)
     {
         var setup = DownloadedSetup ?? FindInstall()?.SetupExe
                     ?? throw new LaunchException("WiiCompiled-Setup.exe wurde nicht gefunden (Komponenten).");
         var root = Paths.IntegrationDir("wiicompiled");
         Directory.CreateDirectory(root);
-        var args = new List<string> { "--silent", "--game", gameFile, "--install-dir", HubInstallDir, "--portable", "--progress-json" };
-        if (!string.IsNullOrWhiteSpace(retroRewindDir) && Directory.Exists(retroRewindDir))
+        var retro = !string.IsNullOrWhiteSpace(retroRewindDir) && Directory.Exists(retroRewindDir) ? retroRewindDir : null;
+        return await RunSetupAsync(setup, SetupArguments(gameFile, HubInstallDir, retro, downloadRetroWfc), root, progress, ct);
+    }
+
+    /// <summary>
+    /// Argumente der stillen Installation. Mit <c>--retro-dir</c> verlangt das Setup genau einen der beiden Retro-WFC-Schalter.
+    /// Heruntergeladen (rwfc.net, durch das Setup selbst) wird nur, wenn der Nutzer dem zugestimmt hat.
+    /// </summary>
+    public static IReadOnlyList<string> SetupArguments(string gameFile, string installDir, string? retroRewindDir, bool downloadRetroWfc)
+    {
+        var args = new List<string> { "--silent", "--game", gameFile, "--install-dir", installDir, "--portable", "--progress-json" };
+        if (retroRewindDir != null)
         {
             args.Add("--retro-dir");
             args.Add(retroRewindDir);
-            // Kein "--download-retro-wfc-payload": Der Hub lässt keine Fremddateien automatisch herunterladen.
+            args.Add(downloadRetroWfc ? "--download-retro-wfc-payload" : "--skip-retro-wfc-payload");
         }
-        return await RunSetupAsync(setup, args, root, progress, ct);
+        return args;
     }
 
     public async Task<string?> QueryVersionAsync(CancellationToken ct = default)

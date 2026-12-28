@@ -28,7 +28,7 @@ public sealed record RetroRewindStatus(bool Installed, string? Version, string? 
 
 /// <summary>
 /// Retro Rewind (Plan Abschnitt 7): Version erkennen, Updates anzeigen, Installation prüfen und installieren.
-/// Nutzt dieselbe Ordnerstruktur wie Wheel Wizard (<c>Load/Riivolution/WheelWizard</c> im Dolphin-Userordner),
+/// Nutzt dieselbe Ordnerstruktur wie Wheel Wizard (sein Datenordner bzw. <c>Load/Riivolution/WheelWizard</c> bei Dolphin),
 /// damit Hub, Wheel Wizard und WiiCompiled dieselbe Installation verwenden.
 /// </summary>
 public sealed class RetroRewindService
@@ -43,7 +43,7 @@ public sealed class RetroRewindService
         _paths = paths;
     }
 
-    public RetroRewindLayout? Layout => RetroRewindLayout.Find(_dolphin.UserDirectory());
+    public RetroRewindLayout? Layout => _dolphin.FindRetroRewind();
 
     public RetroRewindStatus LocalStatus()
     {
@@ -89,7 +89,8 @@ public sealed class RetroRewindService
         }
 
         progress?.Report("Entpacke Retro Rewind …");
-        var root = RetroRewindLayout.DefaultRoot(_dolphin.UserDirectory());
+        // Eine vorhandene Installation dort aktualisieren, wo sie liegt
+        var root = Layout?.RootFolder ?? RetroRewindLayout.DefaultRoot(_dolphin.UserDirectory());
         await Task.Run(() =>
         {
             using var archive = ZipFile.OpenRead(zip);

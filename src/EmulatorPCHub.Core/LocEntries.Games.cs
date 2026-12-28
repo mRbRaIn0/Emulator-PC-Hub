@@ -65,6 +65,11 @@ internal static partial class Entries
         A("Dolphin unter Komponenten installieren", "Install Dolphin under Components");
         A("Diese Datei ist kein Mario-Kart-Wii-Image (erwartet Disc-ID RMC…).", "This file is not a Mario Kart Wii image (expected disc ID RMC…).");
         A("WiiCompiled wird installiert – das kann eine Weile dauern …", "Installing WiiCompiled – this may take a while …");
+        A("Retro Rewind online spielen?", "Play Retro Rewind online?");
+        A("Für das Onlinespiel (Retro WFC) lädt das WiiCompiled-Setup selbst einen kleinen Baustein von rwfc.net. ", "For online play (Retro WFC) the WiiCompiled setup itself downloads a small component from rwfc.net. ");
+        A("Ohne ihn wird Retro Rewind nur für das Spielen ohne Internet gebaut.", "Without it, Retro Rewind is built for offline play only.");
+        A("Mit Onlinespiel", "With online play");
+        A("Ohne Onlinespiel", "Without online play");
         A("Retro Rewind wird installiert …", "Installing Retro Rewind …");
         A("Kein eigener Mario-Kart-8-Deluxe-Dump (NSP/XCI) gefunden", "No own Mario Kart 8 Deluxe dump (NSP/XCI) found");
         A("Keys vorhanden ✓", "Keys present ✓"); A("Keys fehlen – eigene prod.keys aus deiner Switch nötig", "Keys missing – your own prod.keys from your Switch are required");

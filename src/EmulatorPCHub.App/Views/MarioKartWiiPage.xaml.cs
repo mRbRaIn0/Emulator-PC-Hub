@@ -170,7 +170,19 @@ public sealed partial class MarioKartWiiPage : Page, IHubPage
                 "WiiCompiled übersetzt deinen eigenen Mario-Kart-Wii-Dump in ein natives PC-Programm (inkl. Retro Rewind, falls installiert).\n\n" +
                 "Das dauert mehrere Minuten und braucht vorübergehend ca. 20 GB freien Speicher. Fortfahren?", "Installieren"))
             return;
-        var buildTask = _vm.InstallWiiCompiledAsync();
+        // Mit Retro Rewind verlangt das Setup eine Entscheidung zum Online-Baustein – heruntergeladen wird nur auf Wunsch.
+        var downloadRetroWfc = false;
+        if (_vm.RetroRewindInstalled)
+        {
+            var online = await Dialogs.ShowAsync("Retro Rewind online spielen?",
+                "Für das Onlinespiel (Retro WFC) lädt das WiiCompiled-Setup selbst einen kleinen Baustein von rwfc.net. " +
+                "Ohne ihn wird Retro Rewind nur für das Spielen ohne Internet gebaut.",
+                "Mit Onlinespiel", "Abbrechen", "Ohne Onlinespiel");
+            if (online == ContentDialogResult.None)
+                return;
+            downloadRetroWfc = online == ContentDialogResult.Primary;
+        }
+        var buildTask = _vm.InstallWiiCompiledAsync(downloadRetroWfc);
         var refresh = DispatcherQueue.CreateTimer();
         refresh.Interval = TimeSpan.FromSeconds(1);
         refresh.Tick += (_, _) => Build(keepFocus: true);

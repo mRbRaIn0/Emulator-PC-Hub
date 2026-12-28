@@ -193,7 +193,7 @@ public sealed partial class MarioKartWiiViewModel : ObservableObject
         return null;
     }
 
-    public async Task<string?> InstallWiiCompiledAsync(CancellationToken ct = default)
+    public async Task<string?> InstallWiiCompiledAsync(bool downloadRetroWfc, CancellationToken ct = default)
     {
         IsBusy = true;
         BusyText = "WiiCompiled wird installiert – das kann eine Weile dauern …";
@@ -205,7 +205,7 @@ public sealed partial class MarioKartWiiViewModel : ObservableObject
                 if (p.Percent is { } pct)
                     BusyPercent = pct;
             });
-            var code = await _hub.InstallWiiCompiledAsync(progress, ct);
+            var code = await _hub.InstallWiiCompiledAsync(downloadRetroWfc, progress, ct);
             return code == 0 ? null : $"WiiCompiled-Setup beendet mit Code {code}. Details unter Einstellungen → Logs.";
         }
         catch (Exception ex)

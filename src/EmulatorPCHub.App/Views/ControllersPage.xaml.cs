@@ -43,6 +43,7 @@ public sealed partial class ControllersPage : Page, IHubPage
         _refresh.Interval = TimeSpan.FromSeconds(2);
         _refresh.Tick += (_, _) =>
         {
+            RefreshPhone();
             // Während des Sensortests nicht neu aufbauen – die Live-Anzeige läuft über _sensorTimer
             if (Wiimotes.SensorPath == null && Signature() != _signature)
                 Build(keepFocus: true);
@@ -52,6 +53,7 @@ public sealed partial class ControllersPage : Page, IHubPage
         _sensorTimer.Tick += (_, _) => _sensorView?.Update(Wiimotes.LatestSample, Wiimotes.SensorState);
         Loaded += (_, _) =>
         {
+            _phoneChecked = default;
             _refresh.Start();
             Wiimotes.Start();
         };
@@ -93,6 +95,7 @@ public sealed partial class ControllersPage : Page, IHubPage
               .Append(r.Status?.ExtensionConnected).Append(r.Extension).Append(';');
         var pf = App.Hub.Input.PadForge.Status();
         sb.Append('|').Append(pf.Installed).Append(pf.FirstRunDone).Append(pf.Running).Append(pf.ExternalControlEnabled);
+        sb.Append('|').Append(Phone.Enabled).Append(Phone.Status).Append(Phone.Url);
         return sb.ToString();
     }
 
@@ -170,6 +173,8 @@ public sealed partial class ControllersPage : Page, IHubPage
             }
         }
 
+        BuildPhone();
+
         // ---- Tastatur ----
         Body.Children.Add(Section("Tastatur in Spielen", "Welchen Spielerplatz die Tastatur in Spielen bekommt."));
         var kb = new List<UIElement>();
@@ -234,7 +239,7 @@ public sealed partial class ControllersPage : Page, IHubPage
         pfItems.Add(pf.Installed
             ? Ui.Buttons(
                 Ui.AsyncAction(pf.FirstRunDone ? "PadForge starten" : "PadForge einrichten", "", StartPadForgeAsync),
-                Ui.Action("PadForge öffnen (Advanced)", "", () => App.Hub.Input.PadForge.Open()))
+                Ui.AsyncAction("PadForge öffnen (Advanced)", "", () => App.Hub.Input.PadForge.ShowAsync()))
             : Ui.Buttons(Ui.Action("Zu Komponenten", "", () => MainWindow.Current.Navigate(typeof(DownloadsPage)))));
         if (!string.IsNullOrEmpty(_padForgeText))
             pfItems.Add(Ui.Subtle(_padForgeText));
@@ -691,6 +696,8 @@ public sealed partial class ControllersPage : Page, IHubPage
         Chip(kb switch { 0 => "Tastatur aus", -1 => "Tastatur automatisch", _ => $"Tastatur = Spieler {kb}" }, true);
         var pf = App.Hub.Input.PadForge.Status();
         Chip(pf.Installed ? (pf.FirstRunDone ? "PadForge bereit" : "PadForge einrichten") : "PadForge nicht installiert", pf.Installed && pf.FirstRunDone);
+        if (Phone.Enabled)
+            Chip(Phone.Status == PhoneStatus.Ready ? "Handy-Controller bereit" : "Handy-Controller nicht bereit", Phone.Status == PhoneStatus.Ready);
         var wrap = Ui.Buttons([.. chips]);
         wrap.Margin = new Thickness(0, 6, 0, 0);
         return wrap;
@@ -823,17 +830,14 @@ public sealed partial class ControllersPage : Page, IHubPage
     private async Task StartPadForgeAsync()
     {
         var status = App.Hub.Input.PadForge.Status();
-        if (!status.FirstRunDone && !await Dialogs.ConfirmAsync("PadForge einrichten",
-                "PadForge läuft immer mit Administratorrechten – Windows fragt gleich einmal nach (UAC).\n\n" +
-                "Beim ersten Start installiert PadForge den Treiber HIDMaestro für virtuelle Controller. Danach startet der Hub " +
-                "PadForge bei Bedarf automatisch im Hintergrund und schaltet die Profile selbst um.\n\nJetzt starten?", "Starten"))
+        if (!status.FirstRunDone && !await ConfirmFirstRunAsync())
             return;
         _padForgeText = "PadForge wird gestartet …";
         Build(keepFocus: true);
         var ok = await App.Hub.Input.PadForge.EnsureRunningAsync();
         _padForgeText = ok
-            ? "PadForge läuft und ist mit dem Hub verbunden ✓ Weise dort einmal deine Controller einem virtuellen Xbox-Slot zu (Add Controller)."
-            : "PadForge antwortet noch nicht. Falls ein Fenster offen ist: Ersteinrichtung abschließen und unter Profiles „Allow External Control“ einschalten.";
+            ? "PadForge läuft und ist mit dem Hub verbunden ✓ Weise dort einmal deine Controller einem virtuellen Xbox-Slot zu („Controller hinzufügen“)."
+            : "PadForge antwortet noch nicht. Falls ein Fenster offen ist: Ersteinrichtung abschließen und unter Extras → Automation den Zugriff einschalten.";
         Build(keepFocus: true);
     }
 

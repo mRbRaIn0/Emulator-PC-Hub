@@ -63,6 +63,43 @@ public sealed class EdenAdapter : SwitchEmulatorAdapter
         return File.Exists(next) ? next : null; // fehlt der neue Build, bleibt es beim normalen Eden
     }
 
+    /// <summary>
+    /// Verbindet <c>switch-next\user</c> mit <c>switch\user</c> (Keys, Firmware, Spielstände). Eine Junction speichert den
+    /// vollen Pfad – nach dem Verschieben oder Kopieren des Hub-Ordners zeigt sie ins Leere und wird hier neu angelegt.
+    /// Ein echter Ordner an dieser Stelle bleibt unangetastet.
+    /// </summary>
+    public void RepairNewerEdenUserLink()
+    {
+        var shared = Path.Combine(Paths.IntegrationDir("switch"), "user");
+        var link = Path.Combine(Paths.IntegrationDir("switch-next"), "user");
+        if (!Directory.Exists(shared) || !Directory.Exists(Path.GetDirectoryName(link)!))
+            return;
+        var info = new DirectoryInfo(link);
+        var target = info.LinkTarget;
+        if (target == null && info.Exists)
+            return; // eigener Ordner
+        if (target != null && Directory.Exists(target) && SamePath(target, shared))
+            return;
+        try
+        {
+            if (target != null)
+                Directory.Delete(link); // entfernt nur die Verknüpfung, nicht das Ziel
+            using var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/d /c mklink /J \"{link}\" \"{shared}\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+            });
+            mklink?.WaitForExit(10_000);
+            HubLog.Info($"Eden: Benutzerordner des neueren Builds neu verknüpft → {shared}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            HubLog.Warn("Eden: Verknüpfung switch-next\\user konnte nicht erneuert werden", ex);
+        }
+    }
+
     public override EmulatorInstallation DetectInstallation()
     {
         var exe = FindExe();
@@ -137,7 +174,10 @@ public sealed class EdenAdapter : SwitchEmulatorAdapter
             args.AddRange(CommandLine.Split(request.Preset.Arguments));
         args.Add("-g");
         args.Add(request.Game.Path);
-        var exe = NextExeFor(request.Game.GameCode) ?? install.ExecutablePath!;
+        var next = NextExeFor(request.Game.GameCode);
+        if (next != null)
+            RepairNewerEdenUserLink();
+        var exe = next ?? install.ExecutablePath!;
         return new LaunchSpec
         {
             FileName = exe,

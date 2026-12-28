@@ -27,6 +27,8 @@ public sealed class ControllerCoordinator
     public WiiRemoteMonitor Wiimotes { get; } = new();
     public PadForgeService PadForge { get; }
     public ControllerProfileStore Profiles { get; }
+    /// <summary>Android-/iPhone-Browser als Controller (über PadForge).</summary>
+    public PhoneControllerService Phone { get; }
     /// <summary>Was die Tasten im jeweiligen Spiel machen (für die Belegungsanzeige).</summary>
     public GameControlsStore GameControls { get; }
 
@@ -35,6 +37,7 @@ public sealed class ControllerCoordinator
         _hub = hub;
         PadForge = new PadForgeService(hub.Paths);
         Profiles = new ControllerProfileStore(hub.Paths);
+        Phone = new PhoneControllerService(PadForge, Profiles);
         GameControls = new GameControlsStore(hub.Paths);
         Controllers.LoadAssignment = Profiles.GetAssignment;
         Controllers.SaveAssignment = Profiles.SetAssignment;
@@ -257,7 +260,7 @@ public sealed class ControllerCoordinator
     {
         progress?.Report("Kompatibilitätsschicht (PadForge) wird gestartet …");
         var before = Controllers.Devices.Select(d => d.Key).ToHashSet();
-        if (!await PadForge.EnsureRunningAsync())
+        if (!await PadForge.EnsureRunningAsync(webController: Profiles.PhoneController ? true : null))
         {
             HubLog.Warn("PadForge nicht erreichbar – Controller werden direkt übergeben");
             return WithMode(setup, PlayerMode.Native);

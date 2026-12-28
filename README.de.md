@@ -69,6 +69,8 @@ oder Mods und **lädt so etwas auch nicht herunter**. Alles, was gespielt wird, 
 - Optionale Kompatibilitätsschicht über PadForge (virtueller Xbox-Controller), nur wenn ein Emulator einen
   Controller nicht direkt unterstützt
 - Unterstützung für Original-Bewegungsfernbedienungen per Bluetooth bzw. DolphinBar
+- **Handy als Controller** (Android und iPhone, ohne App): unter *Controller* einschalten, QR-Code scannen, das Handy
+  zeigt im Browser ein Gamepad (braucht PadForge, siehe [Handy als Controller](#handy-als-controller))
 
 **Mods & Presets**
 - Mod-Verwaltung pro Spiel: Mods aktivieren/deaktivieren, der Hub schaltet sie beim Start passend zur gewählten Edition um
@@ -113,7 +115,7 @@ offiziellen Seite herunter und installierst sie im Hub unter **Komponenten → �
 | Azahar | Emulator | https://azahar-emu.org | Windows-ZIP mit `azahar.exe` |
 | WiiCompiled | Engine (optional) | https://github.com/patchzyy/Wiicompiled | `WiiCompiled-Setup.exe` |
 | Wheel Wizard | Mod-Tool (optional) | https://github.com/TeamWheelWizard/WheelWizard | `WheelWizard.exe` |
-| PadForge | Controller-Schicht (optional) | https://github.com/hifihedgehog/PadForge | Windows-ZIP mit `PadForge.exe` |
+| PadForge | Controller-Schicht, Handy als Controller (optional) | https://github.com/hifihedgehog/PadForge | Windows-ZIP mit `PadForge.exe` |
 | Retro Rewind | Mod (optional) | https://rwfc.net | vollständiges Paket als ZIP |
 | CTGP-DX | Mod (optional) | https://www.ctgpdx.com | ZIP oder entpackter Ordner |
 
@@ -166,7 +168,7 @@ mitgeliefert, angeboten oder automatisch heruntergeladen:
 
 ## Installation
 
-1. Unter [Releases](../../releases) das Paket `Emulator-PC-Hub-v1.5-win-x64.zip` herunterladen.
+1. Unter [Releases](../../releases) das Paket `Emulator-PC-Hub-v1.6-win-x64.zip` herunterladen.
 2. In einen beliebigen, **beschreibbaren** Ordner entpacken, z. B. `D:\Emulator PC Hub\` (nicht nach `C:\Program Files`,
    sonst weicht der Hub auf `%LOCALAPPDATA%\EmulatorPCHub` aus).
 3. `Emulator PC Hub.exe` starten.
@@ -223,6 +225,26 @@ Umgebungsvariable `EPCHUB_ROOT=<Pfad>` legt den Datenordner fest.
 
 ---
 
+## Handy als Controller
+
+Android und iPhone werden über den Browser zu weiteren Gamepads. Der Hub nutzt dafür den Web-Controller von
+[PadForge](https://github.com/hifihedgehog/PadForge) (ab Version 6), das du unter *Komponenten* installierst.
+
+1. Im Hub **Controller** öffnen und **Handy als Controller** einschalten. Beim ersten Mal fragt Windows nach
+   Admin-Rechten und PadForge installiert seinen Treiber HIDMaestro.
+2. Handy ins selbe WLAN bringen, QR-Code scannen und die Zertifikatswarnung einmal bestätigen. Der Code öffnet die
+   Anordnung **Hub Touch** (Sticks und Tasten an den Bildschirmrändern, wo die Daumen liegen). Über das Stift-Symbol am
+   Handy kannst du Tasten verschieben; deine Anordnung bleibt erhalten.
+3. Einmalig: in PadForge **Xbox #1** wählen → **Gerät hinzufügen** → **Hub Touch**, oder ohne vorhandenen
+   Xbox-Controller **Geräte** → **Verwenden** → **Xbox** (*PadForge öffnen (Advanced)* im Hub holt das Fenster nach vorne).
+
+Danach erscheint das Handy als Xbox-Controller auf dem nächsten freien Spielerplatz. Es bietet Tasten und Sticks;
+Touchscreen und Bewegungssteuerung von DS, 3DS und Wii U sind nicht abgedeckt. Vibration geht auf Android, nicht auf dem
+iPhone. PadForge muss dafür laufen: Der Hub startet es (mit der Admin-Abfrage von Windows), oder du schaltest in PadForge
+*Start bei Anmeldung* ein, dann entfällt die Abfrage.
+
+---
+
 ## Ordnerstruktur
 
 ```
@@ -257,6 +279,11 @@ Quellcode (dieses Repository):
 ## Netzwerk & Datenschutz
 
 - Der Hub lädt **keine Dateien** herunter: keine Spiele, Keys, Firmware, Emulatoren, Tools oder Mods.
+- *Handy als Controller* ist standardmäßig aus. Solange es eingeschaltet ist, betreibt PadForge einen Webserver im
+  lokalen Netz (Port 8080, HTTPS mit selbst signiertem Zertifikat) und legt dafür eine Windows-Firewall-Regel an. Nur im
+  eigenen Heimnetz verwenden; beim Ausschalten wird der Server beendet.
+- Bei der Installation von WiiCompiled mit Retro Rewind fragt der Hub, ob dessen Setup den kleinen Retro-WFC-Baustein von
+  rwfc.net laden darf (nötig für das Onlinespiel). Ohne Zustimmung wird nichts geladen.
 - Auf der Seite *Komponenten* fragt der Hub nur die **aktuelle Versionsnummer und den Changelog** bei den offiziellen
   Release-Feeds der Projekte ab (GitHub-API, dolphin-emu.org, git.eden-emu.dev, rwfc.net), damit du siehst, ob es ein
   Update gibt. Das Update selbst lädst du wieder selbst herunter.
@@ -288,7 +315,7 @@ Voraussetzungen: Windows 10/11 x64, [.NET 10 SDK](https://dotnet.microsoft.com/d
    Ergebnis: `App\Emulator PC Hub.exe` (self-contained, inkl. Windows App SDK). `-SkipTests` überspringt die Tests.
 
 NuGet-Abhängigkeiten (werden beim Build über NuGet bezogen): Microsoft.WindowsAppSDK, Microsoft.Data.Sqlite,
-CommunityToolkit.Mvvm, für die Tests xUnit.
+CommunityToolkit.Mvvm, QRCoder, für die Tests xUnit.
 
 ---
 

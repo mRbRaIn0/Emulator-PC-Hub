@@ -39,29 +39,36 @@ public sealed class PadForgeService
         var marker = Path.Combine(Folder, "hub-version.txt");
         if (File.Exists(marker))
             version = File.ReadAllText(marker).Trim();
-        return new PadForgeStatus(exe != null, IsRunning, ReadExternalControl(), File.Exists(FirstRunMarker), version, exe);
+        return new PadForgeStatus(exe != null, IsRunning, IsControlEnabled(ReadAppSettings()), File.Exists(FirstRunMarker), version, exe);
     }
 
-    private bool ReadExternalControl()
+    private XElement? ReadAppSettings()
     {
         try
         {
-            if (!File.Exists(SettingsFile))
-                return false;
-            var app = XDocument.Load(SettingsFile).Root?.Element("AppSettings");
-            return string.Equals(app?.Element("EnableExternalControl")?.Value, "true", StringComparison.OrdinalIgnoreCase);
+            return File.Exists(SettingsFile) ? XDocument.Load(SettingsFile).Root?.Element("AppSettings") : null;
         }
         catch (Exception)
         {
-            return false;
+            return null;
         }
     }
+
+    private static bool IsTrue(XElement? app, string name) =>
+        string.Equals(app?.Element(name)?.Value, "true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Darf der Hub PadForge steuern? Bis PadForge 4 heißt der Schalter <c>EnableExternalControl</c>; PadForge 6 übernimmt ihn
+    /// beim Laden als „Automation“ (<c>EnableAutomation</c>) und schreibt den alten nicht mehr zurück.
+    /// </summary>
+    public static bool IsControlEnabled(XElement? appSettings) =>
+        IsTrue(appSettings, "EnableAutomation") || IsTrue(appSettings, "EnableExternalControl");
 
     /// <summary>
     /// Stellt in PadForge.xml ein: externe Steuerung an, minimiert/in den Infobereich starten.
     /// Nur wenn PadForge nicht läuft (sonst überschreibt es die Datei beim Beenden).
     /// </summary>
-    public bool ConfigureForHub()
+    public bool ConfigureForHub(bool? webController = null)
     {
         if (IsRunning || ExePath == null)
             return false;
@@ -81,16 +88,7 @@ public sealed class PadForgeService
             var app = root.Element("AppSettings");
             if (app == null)
                 root.Add(app = new XElement("AppSettings"));
-            void Set(string name, string value)
-            {
-                var e = app.Element(name);
-                if (e == null) app.Add(new XElement(name, value));
-                else e.Value = value;
-            }
-            Set("EnableExternalControl", "true");
-            Set("StartMinimized", "true");
-            Set("MinimizeToTray", "true");
-            Set("CloseToTray", "true");
+            ApplyHubSettings(app, webController);
             doc.Save(SettingsFile);
             HubLog.Info("PadForge für den Hub konfiguriert (externe Steuerung, minimiert starten)");
             return true;
@@ -102,23 +100,123 @@ public sealed class PadForgeService
         }
     }
 
+    /// <summary>
+    /// Die Einstellungen, die der Hub braucht. <paramref name="webController"/> schaltet zusätzlich den Web Controller
+    /// (Handy als Controller) ein oder aus; null lässt ihn, wie er ist.
+    /// </summary>
+    public static void ApplyHubSettings(XElement appSettings, bool? webController)
+    {
+        void Set(string name, string value)
+        {
+            var e = appSettings.Element(name);
+            if (e == null) appSettings.Add(new XElement(name, value));
+            else e.Value = value;
+        }
+        Set("EnableExternalControl", "true");
+        Set("StartMinimized", "true");
+        Set("MinimizeToTray", "true");
+        Set("CloseToTray", "true");
+        if (webController is { } on)
+            Set("EnableWebController", on ? "true" : "false");
+    }
+
+    public const int DefaultWebControllerPort = 8080;
+
+    /// <summary>Port des Web Controllers laut PadForge.xml.</summary>
+    public int WebControllerPort => ReadWebControllerPort(ReadAppSettings());
+
+    public static int ReadWebControllerPort(XElement? appSettings) =>
+        int.TryParse(appSettings?.Element("WebControllerPort")?.Value, out var port) && port is > 0 and <= 65535
+            ? port
+            : DefaultWebControllerPort;
+
+    /// <summary>Ist der Web Controller in PadForge.xml eingeschaltet?</summary>
+    public bool WebControllerConfigured => IsTrue(ReadAppSettings(), "EnableWebController");
+
+    /// <summary>
+    /// Fragt den Web Controller auf diesem PC ab: „https“, „http“ oder null, wenn dort keiner antwortet.
+    /// Das selbst signierte Zertifikat wird nur für die eigene Loopback-Adresse akzeptiert.
+    /// </summary>
+    public static async Task<string?> ProbeWebControllerAsync(int port, CancellationToken ct = default)
+    {
+        foreach (var scheme in new[] { "https", "http" })
+        {
+            using var http = LoopbackClient();
+            try
+            {
+                var page = await http.GetStringAsync($"{scheme}://127.0.0.1:{port}/", ct);
+                if (page.Contains("PadForge", StringComparison.OrdinalIgnoreCase))
+                    return scheme;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested)
+            {
+            }
+        }
+        return null;
+    }
+
+    private static HttpClient LoopbackClient() => new(new HttpClientHandler
+    {
+        ServerCertificateCustomValidationCallback = (request, _, _, _) => request.RequestUri?.IsLoopback == true,
+        UseProxy = false,
+    })
+    {
+        Timeout = TimeSpan.FromSeconds(3),
+    };
+
+    /// <summary>
+    /// Legt die Touch-Anordnung <see cref="PhoneLayout"/> im laufenden Web Controller an, falls sie fehlt.
+    /// Eine vom Nutzer am Handy umgebaute bleibt, wie sie ist.
+    /// </summary>
+    public static async Task<bool> EnsurePhoneLayoutAsync(string scheme, int port, CancellationToken ct = default)
+    {
+        using var http = LoopbackClient();
+        var url = $"{scheme}://127.0.0.1:{port}/api/custom-layouts";
+        try
+        {
+            if ((await http.GetStringAsync(url, ct)).Contains($"\"{PhoneLayout.Id}\"", StringComparison.Ordinal))
+                return true;
+            using var content = new StringContent(PhoneLayout.ToJson(), Encoding.UTF8, "application/json");
+            using var reply = await http.PostAsync(url, content, ct);
+            HubLog.Info($"PadForge: Touch-Anordnung „{PhoneLayout.Name}“ angelegt → {(int)reply.StatusCode}");
+            return reply.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            HubLog.Warn("Touch-Anordnung konnte nicht angelegt werden", ex);
+            return false;
+        }
+    }
+
+    /// <summary>Beendet PadForge über seine Pipe (es läuft als Administrator und lässt sich sonst nicht schließen).</summary>
+    public async Task<bool> ExitAsync(CancellationToken ct = default)
+    {
+        if (!IsRunning)
+            return true;
+        await SendAsync("exit", ct);
+        for (var i = 0; i < 40 && IsRunning; i++)
+            await Task.Delay(250, ct);
+        return !IsRunning;
+    }
+
     /// <summary>Startet PadForge im Hintergrund (Windows fragt per UAC nach Administratorrechten).</summary>
-    public async Task<bool> EnsureRunningAsync(CancellationToken ct = default)
+    public async Task<bool> EnsureRunningAsync(CancellationToken ct = default, bool? webController = null)
     {
         var exe = ExePath;
         if (exe == null)
             return false;
         if (!IsRunning)
         {
-            ConfigureForHub();
+            ConfigureForHub(webController);
             try
             {
-                Process.Start(new ProcessStartInfo(exe)
+                // Nicht auf dem Oberflächen-Thread: der Aufruf kehrt erst nach der Admin-Abfrage zurück
+                await Task.Run(() => Process.Start(new ProcessStartInfo(exe)
                 {
                     WorkingDirectory = Folder,
                     UseShellExecute = true,
                     WindowStyle = ProcessWindowStyle.Minimized,
-                });
+                }), ct);
             }
             catch (System.ComponentModel.Win32Exception ex)
             {
@@ -177,11 +275,29 @@ public sealed class PadForgeService
         }
     }
 
+    /// <summary>
+    /// Fenster zeigen: läuft PadForge schon, holt es die Pipe nach vorne (ein zweiter Start würde erneut nach Admin-Rechten fragen).
+    /// </summary>
+    public async Task ShowAsync()
+    {
+        if (IsRunning && (await SendAsync("show"))?.StartsWith("ok", StringComparison.Ordinal) == true)
+            return;
+        Open();
+    }
+
     /// <summary>PadForge sichtbar öffnen (Advanced).</summary>
     public void Open()
     {
         var exe = ExePath;
-        if (exe != null)
+        if (exe == null)
+            return;
+        try
+        {
             Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Folder, UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            HubLog.Warn("PadForge-Start abgelehnt (UAC?)", ex);
+        }
     }
 }

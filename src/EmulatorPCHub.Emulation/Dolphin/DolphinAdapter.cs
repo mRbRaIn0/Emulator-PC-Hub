@@ -20,6 +20,9 @@ public sealed class DolphinAdapter : AdapterBase
         _wheelWizard = wheelWizard;
     }
 
+    /// <summary>Retro Rewind – bei Dolphin oder im Datenordner von Wheel Wizard.</summary>
+    public RetroRewindLayout? FindRetroRewind() => RetroRewindLayout.Find(UserDirectory(), _wheelWizard.DataFolder());
+
     public override string Id => EmulatorIds.Dolphin;
     public override string DisplayName => "Dolphin";
     public override IReadOnlyList<HubPlatform> Platforms { get; } = [HubPlatform.GameCube, HubPlatform.Wii];
@@ -111,9 +114,9 @@ public sealed class DolphinAdapter : AdapterBase
         var description = $"Dolphin: {game.Title}";
         if (request.Preset?.Kind == PresetKind.RetroRewind)
         {
-            var rr = RetroRewindLayout.Find(install.UserDataDir!);
+            var rr = FindRetroRewind();
             if (rr == null)
-                throw new LaunchException("Retro Rewind ist nicht installiert (Load/Riivolution/…/RetroRewind6 fehlt).");
+                throw new LaunchException("Retro Rewind ist nicht installiert (Ordner RetroRewind6 fehlt).");
             target = WriteModDescriptor(rr, game.Path, request.Preset.Name, Config.Current.MarioKartWii);
             description = $"Dolphin: {game.Title} + Retro Rewind {rr.Version}";
         }
@@ -261,28 +264,38 @@ public sealed class DolphinAdapter : AdapterBase
     }
 }
 
-/// <summary>Lage einer Retro-Rewind-Installation im Dolphin-Userordner.</summary>
+/// <summary>Lage einer Retro-Rewind-Installation.</summary>
 public sealed record RetroRewindLayout(string RootFolder, string XmlFile, string DataFolder, string? Version, string SectionName)
 {
-    /// <summary>Sucht Retro Rewind im Wheel-Wizard-Layout und im klassischen Riivolution-Layout.</summary>
-    public static RetroRewindLayout? Find(string dolphinUserDir)
+    /// <summary>
+    /// Sucht Retro Rewind im Datenordner von Wheel Wizard (ab 2.6.16 verschiebt es die Dateien dorthin), im
+    /// Wheel-Wizard-Layout bei Dolphin und im klassischen Riivolution-Layout. Liegen mehrere vor, gilt die neueste Version.
+    /// </summary>
+    public static RetroRewindLayout? Find(string dolphinUserDir, string? wheelWizardData = null)
     {
-        foreach (var root in new[]
-                 {
-                     Path.Combine(dolphinUserDir, "Load", "Riivolution", "WheelWizard"),
-                     Path.Combine(dolphinUserDir, "Load", "Riivolution"),
-                 })
+        var roots = new List<string>
+        {
+            Path.Combine(dolphinUserDir, "Load", "Riivolution", "WheelWizard"),
+            Path.Combine(dolphinUserDir, "Load", "Riivolution"),
+        };
+        if (wheelWizardData != null)
+            roots.Insert(0, Path.Combine(wheelWizardData, "RetroRewind"));
+
+        RetroRewindLayout? best = null;
+        foreach (var root in roots)
         {
             var xml = Path.Combine(root, "riivolution", "RetroRewind6.xml");
             var data = Path.Combine(root, "RetroRewind6");
-            if (File.Exists(xml) && Directory.Exists(data))
-            {
-                var versionFile = Path.Combine(data, "version.txt");
-                var version = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : null;
-                return new RetroRewindLayout(root, xml, data, version, "Retro Rewind");
-            }
+            if (!File.Exists(xml) || !Directory.Exists(data))
+                continue;
+            var versionFile = Path.Combine(data, "version.txt");
+            var version = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : null;
+            if (best == null || Parse(version) > Parse(best.Version))
+                best = new RetroRewindLayout(root, xml, data, version, "Retro Rewind");
         }
-        return null;
+        return best;
+
+        static Version Parse(string? text) => System.Version.TryParse(text, out var v) ? v : new Version(0, 0);
     }
 
     public static string DefaultRoot(string dolphinUserDir) => Path.Combine(dolphinUserDir, "Load", "Riivolution", "WheelWizard");
