@@ -170,5 +170,22 @@ public sealed class InputSetup
     public bool RealWiimotesInFreeSlots { get; init; }
     /// <summary>Eigene Tastenbelegung aus dem Profil (gilt nicht für die Tastatur).</summary>
     public IReadOnlyList<ButtonRemap> Remap { get; init; } = [];
+    /// <summary>Handy als Controller: Port von PadForges Motion-Server (DSU) auf diesem PC; null = aus.</summary>
+    public int? MotionPort { get; init; }
+
+    /// <summary>
+    /// DSU-Platz, aus dem ein Spieler seine Bewegung bekommt; null = keiner. Nur virtuelle bzw. Xbox-Controller, andere
+    /// bringen ihren Sensor selbst mit.
+    /// </summary>
+    // shortcut: die DSU-Plätze sind die virtuellen Controller von PadForge, deren Reihenfolge der Hub nicht kennt – gezählt
+    // werden die Xbox-Spieler. Steckt zusätzlich ein echter Xbox-Controller an einem niedrigeren Platz, rutscht die Zuordnung.
+    public int? MotionPadFor(ResolvedPlayer player)
+    {
+        if (MotionPort == null || player.Device.Kind != ControllerKind.Xbox || player.Device.IsKeyboard)
+            return null;
+        var pad = Players.Count(p => p.Device.Kind == ControllerKind.Xbox && p.Player < player.Player);
+        return pad < 4 ? pad : null;
+    }
+
     public bool NeedsCompatibilityLayer => Players.Any(p => p.Mode == PlayerMode.Compatibility);
 }

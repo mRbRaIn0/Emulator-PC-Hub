@@ -127,9 +127,9 @@ internal static partial class Entries
         A("Die originale Wii-Sensorleiste brauchst du mit DolphinBar nicht (ihr Stecker liefert nur Strom von der Wii).", "You do not need the original Wii sensor bar with a DolphinBar (its plug only gets power from the Wii).");
         A("Ohne Wii Remote zeigst du mit dem rechten Stick deines Controllers (Hub-Belegung).", "Without a Wii Remote you aim with the right stick of your controller (hub mapping).");
         A("Das echte GamePad funkt über ein eigenes WLAN-Protokoll und lässt sich unter Windows nicht verbinden.", "The real GamePad uses its own Wi-Fi protocol and cannot be connected under Windows.");
-        A("Der Hub stellt deinen Controller in Wii-U-Spielen als Wii U Pro Controller ein – die Tasten sind dieselben wie am GamePad.", "The hub sets your controller up as a Wii U Pro Controller in Wii U games – the buttons are the same as on the GamePad.");
+        A("Der Hub stellt Spieler 1 in Wii-U-Spielen als Wii U GamePad ein, weitere als Wii U Pro Controller – die Tasten sind dieselben.", "In Wii U games the hub sets player 1 up as a Wii U GamePad and further players as Wii U Pro Controllers – the buttons are the same.");
         A("GamePad-Bildschirm: in Cemu mit Strg+Tab einblenden, Touch-Eingaben mit der Maus.", "GamePad screen: show it in Cemu with Ctrl+Tab, touch input with the mouse.");
-        A("Braucht ein Spiel zwingend das GamePad: im Controller-Profil des Spiels „Tastenbelegung automatisch setzen“ ausschalten und in Cemu Controller 1 auf „Wii U GamePad“ stellen.", "If a game strictly needs the GamePad: turn off “Set button mapping automatically” in the game's controller profile and set controller 1 in Cemu to “Wii U GamePad”.");
+        A("Soll Spieler 1 ein Pro Controller sein: im Controller-Profil des Spiels den emulierten Controller umstellen.", "If player 1 should be a Pro Controller: change the emulated controller in the game's controller profile.");
         A("Ohne Original-Controller: GameCube-Spiele belegt der Hub automatisch für PS5/Xbox (siehe Tastenbelegung im Spiel).", "Without an original controller: the hub maps GameCube games automatically for PS5/Xbox (see button mapping in the game).");
         A("Original-Controller: über den offiziellen Wii-U-GameCube-Adapter oder einen Mayflash-Adapter (Schalter auf „Wii U“).", "Original controllers: via the official Wii U GameCube adapter or a Mayflash adapter (switch set to “Wii U”).");
         A("Einmalig den Treiber mit Zadig installieren: Gerät „WUP-028“ wählen → WinUSB → Install.", "Install the driver once with Zadig: choose device “WUP-028” → WinUSB → Install.");
@@ -204,6 +204,8 @@ internal static partial class Entries
         A("Handy als Controller", "Phone as controller");
         A("Android und iPhone ohne App: Das Handy zeigt im Browser ein Gamepad, am PC ist es ein weiterer Controller.", "Android and iPhone without an app: the phone shows a gamepad in its browser, the PC sees one more controller.");
         A("Dafür braucht der Hub PadForge (Komponenten → PadForge).", "The hub needs PadForge for this (Components → PadForge).");
+        A("PadForge läuft, das Fenster ließ sich aber nicht öffnen. Klicke das PadForge-Symbol im Infobereich (unten rechts) an. ", "PadForge is running, but its window could not be opened. Click the PadForge icon in the notification area (bottom right). ");
+        A("Hilft das nicht: PadForge im Task-Manager beenden und unter Komponenten auf den neuesten Stand bringen.", "If that does not help: end PadForge in Task Manager and update it under Components.");
         A("Jetzt starten", "Start now");
         A("Nur im eigenen Heimnetz verwenden. Vibration geht auf Android, nicht auf dem iPhone. ", "Use it only in your own home network. Rumble works on Android, not on iPhone. ");
         A("Touchscreen und Bewegungssteuerung der Konsolen übernimmt das Handy nicht.", "The phone does not replace the consoles' touchscreen or motion controls.");
@@ -213,7 +215,12 @@ internal static partial class Entries
         A("PadForge läuft noch nicht. Beim Start fragt Windows nach Admin-Rechten.", "PadForge is not running yet. Windows asks for admin rights when it starts.");
         A("1. Handy ins selbe WLAN bringen und den Code mit der Kamera scannen.", "1. Connect the phone to the same Wi-Fi and scan the code with the camera.");
         A("2. Die Zertifikatswarnung im Browser einmal bestätigen.", "2. Accept the certificate warning in the browser once.");
-        A("3. Einmal in PadForge zuweisen: „Xbox #1“ → „Gerät hinzufügen“ → „Hub Touch“ (ohne Xbox-Controller: „Geräte“ → „Verwenden“ → „Xbox“).", "3. Assign it once in PadForge: “Xbox #1” → “Add device” → “Hub Touch” (without an Xbox controller: “Devices” → “Use It” → “Xbox”).");
+        A("3. Jede Vorlage einmal in PadForge zuweisen: „Xbox #1“ → „Gerät hinzufügen“ → Name der Vorlage (ohne Xbox-Controller: „Geräte“ → „Verwenden“ → „Xbox“).", "3. Assign each template once in PadForge: “Xbox #1” → “Add device” → name of the template (without an Xbox controller: “Devices” → “Use It” → “Xbox”).");
+        A("QR-Code öffnet", "QR code opens");
+        A("Switch Pro mit Motion-Knopf", "Switch Pro with Motion button");
+        A("Bewegungsspiele (Switch, Wii): „Switch Pro mit Motion-Knopf“ wählen, am Handy unten rechts auf „Motion“ tippen und erlauben.", "Motion games (Switch, Wii): pick “Switch Pro with Motion button”, tap “Motion” at the bottom right of the phone and allow it.");
+        A("Startseite (alle Vorlagen)", "Home page (all templates)");
+        A("Eigene Vorlage: auf der Startseite am Handy „More Layouts“ → „Build Your Own“. Sie ist für alle Handys an diesem PC da und steht hier in der Auswahl.", "Your own template: on the phone's home page choose “More Layouts” → “Build Your Own”. It is there for every phone on this PC and appears in this list.");
         A("Tasten anders anordnen: am Handy auf das Stift-Symbol tippen, verschieben und speichern.", "To rearrange the buttons, tap the pencil on the phone, drag them and save.");
         A("Lädt die Seite nicht: prüfen, ob die Windows-Firewall PadForge erlaubt.", "If the page does not load, check that the Windows firewall allows PadForge.");
         A("Das hat nicht geklappt. Details unter Einstellungen → Logs.", "That did not work. Details under Settings → Logs.");

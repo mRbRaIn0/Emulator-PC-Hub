@@ -36,22 +36,20 @@ public sealed class PhoneControllerService(PadForgeService padForge, ControllerP
 
     public bool Enabled => profiles.PhoneController;
 
+    /// <summary>Vorlagen im Web Controller: die des Hubs und selbst gebaute. Gefüllt bei <see cref="PhoneStatus.Ready"/>.</summary>
+    public IReadOnlyList<(string Id, string Name)> Layouts { get; private set; } = [];
+
     public static string BuildUrl(string scheme, string address, int port) => $"{scheme}://{address}:{port}/";
 
-    /// <summary>Beim Hub-Start: nur wenn eingeschaltet und PadForge schon einmal eingerichtet wurde (keine Treiberinstallation nebenbei).</summary>
-    public async Task StartIfEnabledAsync()
+    /// <summary>
+    /// Beim Hub-Start wird PadForge nicht gestartet (keine Admin-Abfrage): Läuft es nicht mehr, steht der Schalter wieder auf aus.
+    /// </summary>
+    public void ResetAtStartup()
     {
-        var pf = padForge.Status();
-        if (!profiles.PhoneController || !pf.Installed || !pf.FirstRunDone)
+        if (!profiles.PhoneController || padForge.IsRunning)
             return;
-        try
-        {
-            await EnableAsync();
-        }
-        catch (Exception ex)
-        {
-            HubLog.Warn("Handy-Controller konnte nicht gestartet werden", ex);
-        }
+        profiles.PhoneController = false;
+        Set(PhoneStatus.Off);
     }
 
     public async Task<PhoneStatus> EnableAsync(CancellationToken ct = default)
@@ -64,6 +62,9 @@ public sealed class PhoneControllerService(PadForgeService padForge, ControllerP
                 return Set(PhoneStatus.NotInstalled);
             Set(PhoneStatus.Starting);
 
+            // Den Motion-Server liest PadForge nur beim Start
+            if (padForge.IsRunning && !padForge.MotionServerConfigured && !await padForge.ExitAsync(ct))
+                return Set(PhoneStatus.NeedsRestart);
             var scheme = padForge.IsRunning ? await PadForgeService.ProbeWebControllerAsync(padForge.WebControllerPort, ct) : null;
             if (scheme == null && padForge.IsRunning)
             {
@@ -153,8 +154,11 @@ public sealed class PhoneControllerService(PadForgeService padForge, ControllerP
         if (address == null)
             return Set(PhoneStatus.NoNetwork);
         var port = padForge.WebControllerPort;
-        // Der Code führt direkt zur Touch-Anordnung; klappt das Anlegen nicht, zur Auswahlseite von PadForge
-        var page = await PadForgeService.EnsurePhoneLayoutAsync(scheme, port, ct) ? PhoneLayout.Page : "";
+        // Der Code führt direkt zur gewählten Vorlage; gibt es sie nicht (mehr), zur Startseite von PadForge mit allen
+        Layouts = await PadForgeService.SyncPhoneLayoutsAsync(scheme, port, ct) ?? [];
+        var chosen = profiles.PhoneLayoutId;
+        var page = chosen == PhoneLayout.MotionChoice ? PhoneLayout.MotionPage
+            : Layouts.Any(l => l.Id == chosen) ? PhoneLayout.PageFor(chosen) : "";
         return Set(PhoneStatus.Ready, BuildUrl(scheme, address, port) + page);
     }
 

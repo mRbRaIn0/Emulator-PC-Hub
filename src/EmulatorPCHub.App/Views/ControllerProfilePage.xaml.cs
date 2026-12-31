@@ -259,7 +259,7 @@ public sealed partial class ControllerProfilePage : Page, IHubPage
     private static List<EmulatedPad> PadOptions(string backend) => backend switch
     {
         EmulatorIds.Dolphin => [EmulatedPad.Auto, EmulatedPad.GameCube, EmulatedPad.Wiimote],
-        EmulatorIds.Cemu => [EmulatedPad.Auto, EmulatedPad.WiiUPro],
+        EmulatorIds.Cemu => [EmulatedPad.Auto, EmulatedPad.WiiUGamePad, EmulatedPad.WiiUPro],
         EmulatorIds.Switch => [EmulatedPad.Auto, EmulatedPad.SwitchPro, EmulatedPad.SwitchJoyConPair],
         EmulatorIds.MelonDS => [EmulatedPad.Auto, EmulatedPad.NintendoDS],
         EmulatorIds.Azahar => [EmulatedPad.Auto, EmulatedPad.Nintendo3DS],

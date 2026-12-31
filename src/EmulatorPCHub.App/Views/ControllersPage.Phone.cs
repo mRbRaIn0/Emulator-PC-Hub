@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using QRCoder;
 using EmulatorPCHub.App.Controls;
 using EmulatorPCHub.App.Services;
+using EmulatorPCHub.Controllers;
 using EmulatorPCHub.UI.Services;
 
 namespace EmulatorPCHub.App.Views;
@@ -59,7 +60,7 @@ public sealed partial class ControllersPage
                 items.Add(Ui.Status(PhoneProblem(), false));
                 items.Add(Ui.Buttons(Ui.AsyncAction("Jetzt starten", "", () => SetPhoneAsync(true), primary: true)));
             }
-            items.Add(Ui.Buttons(Ui.AsyncAction("PadForge öffnen (Advanced)", "", () => App.Hub.Input.PadForge.ShowAsync())));
+            items.Add(Ui.Buttons(Ui.AsyncAction("PadForge öffnen (Advanced)", "", ShowPadForgeAsync)));
         }
 
         items.Add(Ui.Subtle("Nur im eigenen Heimnetz verwenden. Vibration geht auf Android, nicht auf dem iPhone. " +
@@ -76,7 +77,7 @@ public sealed partial class ControllersPage
     };
 
     /// <summary>QR-Code und die Schritte am Handy.</summary>
-    private static UIElement PhoneConnect(string url)
+    private UIElement PhoneConnect(string url)
     {
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
@@ -84,11 +85,19 @@ public sealed partial class ControllersPage
         bitmap.SetSource(new MemoryStream(new PngByteQRCode(data).GetGraphic(10)).AsRandomAccessStream());
 
         var steps = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        var chosen = App.Hub.Input.Profiles.PhoneLayoutId;
+        steps.Children.Add(Ui.Dropdown("QR-Code öffnet",
+            [.. Phone.Layouts.Select(l => (l.Id, l.Name)), (PhoneLayout.MotionChoice, Core.Loc.T("Switch Pro mit Motion-Knopf")),
+                ("", Core.Loc.T("Startseite (alle Vorlagen)"))],
+            chosen == PhoneLayout.MotionChoice || Phone.Layouts.Any(l => l.Id == chosen) ? chosen : "",
+            id => _ = SelectPhoneLayoutAsync(id)));
         steps.Children.Add(Ui.Text("1. Handy ins selbe WLAN bringen und den Code mit der Kamera scannen.", 15));
         steps.Children.Add(Ui.Text("2. Die Zertifikatswarnung im Browser einmal bestätigen.", 15));
-        steps.Children.Add(Ui.Text("3. Einmal in PadForge zuweisen: „Xbox #1“ → „Gerät hinzufügen“ → „Hub Touch“ (ohne Xbox-Controller: „Geräte“ → „Verwenden“ → „Xbox“).", 15));
+        steps.Children.Add(Ui.Text("3. Jede Vorlage einmal in PadForge zuweisen: „Xbox #1“ → „Gerät hinzufügen“ → Name der Vorlage (ohne Xbox-Controller: „Geräte“ → „Verwenden“ → „Xbox“).", 15));
         steps.Children.Add(Ui.Text(url, 17, bold: true));
         steps.Children.Add(Ui.Subtle("Tasten anders anordnen: am Handy auf das Stift-Symbol tippen, verschieben und speichern."));
+        steps.Children.Add(Ui.Subtle("Bewegungsspiele (Switch, Wii): „Switch Pro mit Motion-Knopf“ wählen, am Handy unten rechts auf „Motion“ tippen und erlauben."));
+        steps.Children.Add(Ui.Subtle("Eigene Vorlage: auf der Startseite am Handy „More Layouts“ → „Build Your Own“. Sie ist für alle Handys an diesem PC da und steht hier in der Auswahl."));
         steps.Children.Add(Ui.Subtle("Lädt die Seite nicht: prüfen, ob die Windows-Firewall PadForge erlaubt."));
 
         var row = new Grid { ColumnSpacing = 24, Margin = new Thickness(0, 8, 0, 8) };
@@ -98,6 +107,13 @@ public sealed partial class ControllersPage
         Grid.SetColumn(steps, 1);
         row.Children.Add(steps);
         return row;
+    }
+
+    private async Task SelectPhoneLayoutAsync(string id)
+    {
+        App.Hub.Input.Profiles.PhoneLayoutId = id;
+        await Phone.RefreshAsync();
+        Build(keepFocus: true);
     }
 
     private async Task SetPhoneAsync(bool on)

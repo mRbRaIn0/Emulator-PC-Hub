@@ -59,14 +59,15 @@ public static class CompatibilityPolicy
     };
 
     /// <summary>Welcher Controller im Spiel emuliert wird, wenn das Profil „Auto“ sagt.</summary>
-    public static EmulatedPad DefaultPad(string backendId, GameEntry game, ControllerDescriptor device) => backendId switch
+    public static EmulatedPad DefaultPad(string backendId, GameEntry game, ControllerDescriptor device, int player = 1) => backendId switch
     {
         EmulatorIds.Dolphin when game.Platform == HubPlatform.GameCube => EmulatedPad.GameCube,
         // Mario Kart Wii ist mit GameCube-Belegung auf Gamepads am angenehmsten; echte Wii Remotes bleiben Wii Remotes.
         EmulatorIds.Dolphin when game.Special == SpecialPage.MarioKartWii =>
             device.Kind == ControllerKind.WiiRemote ? EmulatedPad.Wiimote : EmulatedPad.GameCube,
         EmulatorIds.Dolphin => EmulatedPad.Wiimote,
-        EmulatorIds.Cemu => EmulatedPad.WiiUPro,
+        // Viele Wii-U-Spiele verlangen das GamePad; es gibt nur eines, weitere Spieler bekommen Pro Controller
+        EmulatorIds.Cemu => player == 1 ? EmulatedPad.WiiUGamePad : EmulatedPad.WiiUPro,
         EmulatorIds.Switch => device.Kind == ControllerKind.JoyCon || JoyConOnlyTitles.Contains(game.GameCode ?? "")
             ? EmulatedPad.SwitchJoyConPair
             : EmulatedPad.SwitchPro,

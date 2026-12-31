@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace EmulatorPCHub.Core.Models;
 
 /// <summary>Spiele mit eigener Spezialseite im Hub.</summary>
@@ -78,6 +80,9 @@ public sealed class GameEntry
     /// <summary>Titel/Cover pro Sprache (erkannt und vom Nutzer gesetzt).</summary>
     public GameLanguageData Languages { get; set; } = new();
 
+    /// <summary>Spielerzahl an diesem PC, „1“ oder „1-4“ (siehe <see cref="PlayerCount"/>); leer = keine Angabe.</summary>
+    public string Players { get; set; } = "";
+
     /// <summary>Angezeigter Titel gemäß Erst-/Zweitsprache; ohne passende Variante der normale <see cref="Title"/>.</summary>
     public string DisplayTitle
     {
@@ -109,6 +114,33 @@ public sealed class GameEntry
     public TimeSpan PlayTime => TimeSpan.FromSeconds(PlayTimeSeconds);
 
     public override string ToString() => $"{Title} ({Platform.ShortName()})";
+}
+
+/// <summary>Spielerzahl eines Spiels als „1“ oder „1-4“.</summary>
+public static partial class PlayerCount
+{
+    [GeneratedRegex(@"^\s*([1-9]\d?)(?:\s*[-–]\s*([1-9]\d?))?\s*$")]
+    private static partial Regex Pattern();
+
+    /// <summary>Liest „4“ oder „2 - 8“ als „4“ bzw. „2-8“. Leer ist erlaubt und heißt: keine Angabe.</summary>
+    public static bool TryNormalize(string? input, out string players)
+    {
+        players = "";
+        if (string.IsNullOrWhiteSpace(input))
+            return true;
+        var match = Pattern().Match(input);
+        if (!match.Success)
+            return false;
+        var min = int.Parse(match.Groups[1].Value);
+        var max = match.Groups[2].Success ? int.Parse(match.Groups[2].Value) : min;
+        if (max < min)
+            return false;
+        players = max == min ? $"{min}" : $"{min}-{max}";
+        return true;
+    }
+
+    /// <summary>Höchste Spielerzahl; 0 ohne Angabe.</summary>
+    public static int Max(string players) => int.TryParse(players[(players.IndexOf('-') + 1)..], out var max) ? max : 0;
 }
 
 /// <summary>Bekannte Spiele-IDs für die Spezialintegrationen.</summary>

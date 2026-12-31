@@ -6,7 +6,7 @@ using EmulatorPCHub.Core.Models;
 namespace EmulatorPCHub.Emulation.Input;
 
 /// <summary>
-/// Cemu: schreibt <c>controllerProfiles/controllerN.xml</c> (emulierter Wii U Pro Controller).
+/// Cemu: schreibt <c>controllerProfiles/controllerN.xml</c> (emuliertes Wii U GamePad bzw. Wii U Pro Controller).
 /// Xbox → XInput-API, PS/Nintendo → SDLController-API (UUID „index_GUID“), Tastatur → Keyboard-API.
 /// Mapping-Werte entsprechen Cemus eigenen Standardbelegungen (ProController.cpp).
 /// </summary>
@@ -19,6 +19,9 @@ public sealed class CemuInputWriter : IInputConfigWriter
     private const int A = 1, B = 2, X = 3, Y = 4, L = 5, R = 6, ZL = 7, ZR = 8, Plus = 9, Minus = 10, Home = 11;
     private const int Up = 12, Down = 13, Left = 14, Right = 15, StickL = 16, StickR = 17;
     private const int LUp = 18, LDown = 19, LLeft = 20, LRight = 21, RUp = 22, RDown = 23, RLeft = 24, RRight = 25;
+
+    /// <summary>VPADController::ButtonId: Home steht beim GamePad am Ende (27), alles danach rückt eins nach vorn.</summary>
+    private static int ToGamePad(int pro) => pro == Home ? 27 : pro > Home ? pro - 1 : pro;
 
     // Buttons2 (Controller.h)
     private const int AxisXP = 38, AxisYP = 39, RotXP = 40, RotYP = 41, TrigXP = 42, TrigYP = 43;
@@ -42,7 +45,8 @@ public sealed class CemuInputWriter : IInputConfigWriter
                 File.Copy(file, file + ".hub-original");
                 _backups?.BackupFile(BackupCategory.Config, file, $"cemu-controller{player.Player - 1}");
             }
-            BuildProfile(player, setup.Rumble, setup.Remap).Save(file);
+            var motion = setup.MotionPadFor(player) is { } pad ? (pad, setup.MotionPort!.Value) : ((int, int)?)null;
+            BuildProfile(player, setup.Rumble, setup.Remap, motion).Save(file);
         }
         // Nicht belegte Spieler entfernen, damit keine alten Geräte hängen bleiben
         for (int p = 1; p <= 4; p++)
@@ -54,10 +58,12 @@ public sealed class CemuInputWriter : IInputConfigWriter
                     File.Delete(file);
             }
         }
-        return $"Cemu: {setup.Players.Count} Spieler als Wii U Pro Controller";
+        return $"Cemu: {setup.Players.Count} Spieler konfiguriert";
     }
 
-    public static XDocument BuildProfile(ResolvedPlayer player, bool rumble, IReadOnlyList<ButtonRemap>? remap = null)
+    /// <param name="motion">Platz und Port im DSU-Server für die Bewegung des Handys; nur das GamePad hat Sensoren.</param>
+    public static XDocument BuildProfile(ResolvedPlayer player, bool rumble, IReadOnlyList<ButtonRemap>? remap = null,
+        (int Pad, int Port)? motion = null)
     {
         var d = player.Device;
         string api, uuid;
@@ -84,6 +90,10 @@ public sealed class CemuInputWriter : IInputConfigWriter
         if (!d.IsKeyboard && remap != null)
             mapping = WithRemap(mapping.ToList(), ButtonMap.Overrides(player.Pad, d.NintendoLayout, remap), api == "XInput");
 
+        var gamePad = player.Pad == EmulatedPad.WiiUGamePad;
+        if (gamePad)
+            mapping = mapping.Select(m => (ToGamePad(m.mapping), m.button));
+
         var controller = new XElement("controller",
             new XElement("api", api),
             new XElement("uuid", uuid),
@@ -95,10 +105,20 @@ public sealed class CemuInputWriter : IInputConfigWriter
             new XElement("mappings", mapping.Select(m =>
                 new XElement("entry", new XElement("mapping", m.mapping), new XElement("button", m.button)))));
 
-        return new XDocument(new XDeclaration("1.0", "utf-8", null),
-            new XElement("emulated_controller",
-                new XElement("type", "Wii U Pro Controller"),
-                controller));
+        var emulated = new XElement("emulated_controller",
+            new XElement("type", gamePad ? "Wii U GamePad" : "Wii U Pro Controller"),
+            controller);
+        if (gamePad && motion is { } dsu)
+            emulated.Add(new XElement("controller",
+                new XElement("api", "DSUController"),
+                new XElement("uuid", dsu.Pad),
+                new XElement("display_name", $"Controller {dsu.Pad + 1}"),
+                new XElement("motion", "true"),
+                new XElement("ip", "127.0.0.1"),
+                new XElement("port", dsu.Port),
+                new XElement("mappings")));
+
+        return new XDocument(new XDeclaration("1.0", "utf-8", null), emulated);
     }
 
     // Konsolen-Taste (Zielname aus ButtonMap) → Wii-U-Pro-Mapping-ID

@@ -95,7 +95,7 @@ public sealed partial class ControllersPage : Page, IHubPage
               .Append(r.Status?.ExtensionConnected).Append(r.Extension).Append(';');
         var pf = App.Hub.Input.PadForge.Status();
         sb.Append('|').Append(pf.Installed).Append(pf.FirstRunDone).Append(pf.Running).Append(pf.ExternalControlEnabled);
-        sb.Append('|').Append(Phone.Enabled).Append(Phone.Status).Append(Phone.Url);
+        sb.Append('|').Append(Phone.Enabled).Append(Phone.Status).Append(Phone.Url).AppendJoin(',', Phone.Layouts);
         return sb.ToString();
     }
 
@@ -239,7 +239,7 @@ public sealed partial class ControllersPage : Page, IHubPage
         pfItems.Add(pf.Installed
             ? Ui.Buttons(
                 Ui.AsyncAction(pf.FirstRunDone ? "PadForge starten" : "PadForge einrichten", "", StartPadForgeAsync),
-                Ui.AsyncAction("PadForge öffnen (Advanced)", "", () => App.Hub.Input.PadForge.ShowAsync()))
+                Ui.AsyncAction("PadForge öffnen (Advanced)", "", ShowPadForgeAsync))
             : Ui.Buttons(Ui.Action("Zu Komponenten", "", () => MainWindow.Current.Navigate(typeof(DownloadsPage)))));
         if (!string.IsNullOrEmpty(_padForgeText))
             pfItems.Add(Ui.Subtle(_padForgeText));
@@ -281,9 +281,9 @@ public sealed partial class ControllersPage : Page, IHubPage
             "Ohne Wii Remote zeigst du mit dem rechten Stick deines Controllers (Hub-Belegung)."));
         Body.Children.Add(Guide("gamepad", "Wii U GamePad",
             "Das echte GamePad funkt über ein eigenes WLAN-Protokoll und lässt sich unter Windows nicht verbinden.",
-            "Der Hub stellt deinen Controller in Wii-U-Spielen als Wii U Pro Controller ein – die Tasten sind dieselben wie am GamePad.",
+            "Der Hub stellt Spieler 1 in Wii-U-Spielen als Wii U GamePad ein, weitere als Wii U Pro Controller – die Tasten sind dieselben.",
             "GamePad-Bildschirm: in Cemu mit Strg+Tab einblenden, Touch-Eingaben mit der Maus.",
-            "Braucht ein Spiel zwingend das GamePad: im Controller-Profil des Spiels „Tastenbelegung automatisch setzen“ ausschalten und in Cemu Controller 1 auf „Wii U GamePad“ stellen."));
+            "Soll Spieler 1 ein Pro Controller sein: im Controller-Profil des Spiels den emulierten Controller umstellen."));
         Body.Children.Add(Guide("gc", "GameCube-Controller",
             "Ohne Original-Controller: GameCube-Spiele belegt der Hub automatisch für PS5/Xbox (siehe Tastenbelegung im Spiel).",
             "Original-Controller: über den offiziellen Wii-U-GameCube-Adapter oder einen Mayflash-Adapter (Schalter auf „Wii U“).",
@@ -827,6 +827,16 @@ public sealed partial class ControllersPage : Page, IHubPage
         }
     }
 
+    private async Task ShowPadForgeAsync()
+    {
+        var padForge = App.Hub.Input.PadForge;
+        // Läuft es danach nicht, wurde nur die Admin-Abfrage abgelehnt
+        if (!await padForge.ShowAsync(App.Hub.Input.Profiles.PhoneController) && padForge.IsRunning)
+            await Dialogs.MessageAsync("PadForge",
+                "PadForge läuft, das Fenster ließ sich aber nicht öffnen. Klicke das PadForge-Symbol im Infobereich (unten rechts) an. " +
+                "Hilft das nicht: PadForge im Task-Manager beenden und unter Komponenten auf den neuesten Stand bringen.");
+    }
+
     private async Task StartPadForgeAsync()
     {
         var status = App.Hub.Input.PadForge.Status();
@@ -834,7 +844,7 @@ public sealed partial class ControllersPage : Page, IHubPage
             return;
         _padForgeText = "PadForge wird gestartet …";
         Build(keepFocus: true);
-        var ok = await App.Hub.Input.PadForge.EnsureRunningAsync();
+        var ok = await App.Hub.Input.PadForge.EnsureRunningAsync(webController: App.Hub.Input.Profiles.PhoneController);
         _padForgeText = ok
             ? "PadForge läuft und ist mit dem Hub verbunden ✓ Weise dort einmal deine Controller einem virtuellen Xbox-Slot zu („Controller hinzufügen“)."
             : "PadForge antwortet noch nicht. Falls ein Fenster offen ist: Ersteinrichtung abschließen und unter Extras → Automation den Zugriff einschalten.";

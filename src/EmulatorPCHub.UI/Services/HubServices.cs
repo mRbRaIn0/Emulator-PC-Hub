@@ -328,6 +328,17 @@ public sealed class HubServices
     }
 
     /// <summary>Alle Komponenten mit installiertem Stand (ohne Netzwerk).</summary>
+    /// <summary>Spielerzahl zum Anzeigen: die eingetragene; bei Mario Kart 8 Deluxe sonst nach der Version, mit der es starten würde.</summary>
+    public string PlayersFor(GameEntry g)
+    {
+        if (g.Players.Length > 0 || g.Special != SpecialPage.MarioKart8Deluxe)
+            return g.Players;
+        var cfg = Config.Current.MarioKart8Deluxe;
+        var kind = Presets.Active(g, cfg.Preset).Kind;
+        return MarioKart8DeluxeService.PlayersForVersion(
+            MarioKart8DeluxeService.VersionText(MarioKart8.UpdateFor(kind, cfg.CustomVersion)));
+    }
+
     public List<ComponentInfo> ComponentStatus()
     {
         var list = new List<ComponentInfo>();

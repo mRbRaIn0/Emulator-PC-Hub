@@ -48,6 +48,7 @@ public sealed partial class GameTileViewModel : ObservableObject
     public string? BackgroundPath => Game.BackgroundPath ?? Game.DisplayCoverPath;
     public bool HasCover => !string.IsNullOrEmpty(Game.DisplayCoverPath);
     public bool IsFavorite => Game.IsFavorite;
+    public string Players { get; init; } = "";
     public string PlayTimeText => Format.PlayTime(Game.PlayTimeSeconds);
     public string LastPlayedText => Format.LastPlayed(Game.LastPlayed);
     public bool IsSpecial => Game.Special != SpecialPage.None;
@@ -114,7 +115,7 @@ public sealed partial class HomeViewModel : ObservableObject
             _ => null,
         });
         var status = g.IsPlaceholder ? Loc.T("Eigenen Dump hinzufügen") : "";
-        return new GameTileViewModel(g, preset.Name, status);
+        return new GameTileViewModel(g, preset.Name, status) { Players = _hub.PlayersFor(g) };
     }
 
     public void Tick(DateTime now) => Clock = Format.Clock(now, _hub.Config.Current.Ui.Clock24h);

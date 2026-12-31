@@ -299,6 +299,18 @@ public sealed class LibraryService
         Save(g);
     }
 
+    /// <summary>Hat das Spiel ein selbst gesetztes Cover?</summary>
+    public bool HasOwnCover(GameEntry g) => g.Languages.Covers.Count > 0 || FirstExisting(ArtworkDir(g), "cover") != null;
+
+    /// <summary>Übernimmt ein importiertes Bild als Cover für alle Sprachen; es bleibt als Original für „Ausschnitt anpassen“.</summary>
+    public void ImportCover(GameEntry g, string image)
+    {
+        foreach (var language in g.Languages.Covers.Keys.ToList())
+            ResetCover(g, language);
+        SetCoverSource(g, image);
+        SetCover(g, image);
+    }
+
     /// <summary>Dateiname-Stamm: "cover" (Standard) bzw. "cover.de" (Sprachvariante).</summary>
     private static string CoverBaseName(string? language, string prefix = "cover") =>
         string.IsNullOrEmpty(language) ? prefix : prefix + "." + language;

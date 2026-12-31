@@ -74,41 +74,44 @@ public sealed class GameTileView : Grid
     private static UIElement BuildContent(GameTileViewModel tile, double size)
     {
         var grid = new Grid();
+        // Eigenes Artwork liegt immer darunter: Lädt das Cover noch, fehlt die Datei (z. B. alter Pfad bis zum ersten Scan
+        // auf einem anderen PC) oder ist sie kaputt, bleibt die Kachel mit Titel und Monogramm lesbar.
+        var art = new Grid();
+        grid.Children.Add(art);
+        if (tile.Game.Special != SpecialPage.None)
+            art.Children.Add(Checkered(size));
+        art.Children.Add(new TextBlock
+        {
+            Text = tile.Monogram,
+            FontSize = size * 0.30,
+            FontWeight = FontWeights.Black,
+            Foreground = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 0, size * 0.12),
+        });
+        art.Children.Add(new TextBlock
+        {
+            Text = tile.Title,
+            FontSize = size * 0.085,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Colors.White),
+            TextWrapping = TextWrapping.Wrap,
+            MaxLines = 3,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(size * 0.07, 0, size * 0.07, size * 0.16),
+        });
+
         if (tile.HasCover)
         {
-            grid.Children.Add(new Image
+            var image = new Image
             {
                 // ohne Bild-Cache, damit ein geändertes Cover sofort sichtbar ist
                 Source = new BitmapImage(new Uri(tile.CoverPath!)) { CreateOptions = BitmapCreateOptions.IgnoreImageCache },
                 Stretch = Stretch.UniformToFill,
-            });
-        }
-        else
-        {
-            // Eigenes Artwork
-            if (tile.Game.Special != SpecialPage.None)
-                grid.Children.Add(Checkered(size));
-            grid.Children.Add(new TextBlock
-            {
-                Text = tile.Monogram,
-                FontSize = size * 0.30,
-                FontWeight = FontWeights.Black,
-                Foreground = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, size * 0.12),
-            });
-            grid.Children.Add(new TextBlock
-            {
-                Text = tile.Title,
-                FontSize = size * 0.085,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Colors.White),
-                TextWrapping = TextWrapping.Wrap,
-                MaxLines = 3,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(size * 0.07, 0, size * 0.07, size * 0.16),
-            });
+            };
+            image.ImageOpened += (_, _) => art.Visibility = Visibility.Collapsed;
+            grid.Children.Add(image);
         }
 
         // Plattform-Badge

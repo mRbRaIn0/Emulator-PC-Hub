@@ -135,6 +135,16 @@ internal static partial class Entries
         A("Zusätzliche Startparameter", "Additional launch parameters"); A("Preset anlegen", "Create preset");
         A("z. B. -C Dolphin.Core.GFXBackend=Vulkan", "e.g. -C Dolphin.Core.GFXBackend=Vulkan");
         A("Name im Hauptmenü", "Name in main menu"); A("Name speichern", "Save name");
+        A("Cover aus Ordner importieren …", "Import covers from a folder …"); A("Cover importieren", "Import covers");
+        A("Kein Bild passt zu einem Spiel. Benenne die Bilder wie das Spiel oder nach seiner Title-ID, z. B. „Mario Kart Wii.png“ oder „RMCP01.png“.", "No image matches a game. Name the images like the game or its title ID, e.g. “Mario Kart Wii.png” or “RMCP01.png”.");
+        A("Spiele mit passendem Bild: {0}", "Games with a matching image: {0}");
+        A("Spiele mit passendem Bild: {0}. Davon mit eigenem Cover: {1}", "Games with a matching image: {0}. Of those with your own cover: {1}");
+        A("Nur fehlende", "Missing only"); A("Alle ersetzen", "Replace all");
+        A("Cover übernommen: {0}. Spiele noch ohne Cover: {1}", "Covers applied: {0}. Games still without a cover: {1}");
+        A("Leer = automatisch nach Spielversion (ab 4.0.0: 1-8, davor: 1-4).", "Empty = set automatically by game version (4.0.0 and newer: 1-8, older: 1-4).");
+        A("Zum Beispiel 1, 1-2, 1-4 oder 2-8. Leer = keine Angabe.", "For example 1, 1-2, 1-4 or 2-8. Empty = not specified.");
+        A("Spielerzahl speichern", "Save player count"); A("Spielerzahl gespeichert ✓", "Player count saved ✓");
+        A("Bitte so eingeben: 4, 1-4 oder 2-8", "Please enter it like 4, 1-4 or 2-8");
         A("Originalnamen verwenden", "Use original name"); A("Cover", "Cover"); A("Kein Cover", "No cover");
         A("Standard-Kachel (kein Bild)", "Default tile (no image)"); A("Bild wählen …", "Choose image …");
         A("Ausschnitt anpassen …", "Adjust crop …"); A("Bild im Explorer zeigen", "Show image in Explorer");

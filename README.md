@@ -45,6 +45,8 @@ and **does not download any of these**. Everything that is played is provided by
 
 **Library**
 - Scans your game folders and recognizes titles from disc headers or title IDs
+- **Import covers from a folder** (*All games*): matched by title/disc ID or game name, nothing is downloaded
+- Player count per game (“1-4”) on the home screen and a **Multiplayer** filter under *All games*
 - Detects updates and DLC for a game and registers them in the emulator as external content (no NAND install needed)
 - Favorites, recently played, filter per system, custom covers (cropping in the hub) – without a cover the hub
   generates its own tile from system color, monogram and title
@@ -168,7 +170,7 @@ downloaded automatically:
 
 ## Installation
 
-1. Download the package `Emulator-PC-Hub-v1.6-win-x64.zip` from [Releases](../../releases).
+1. Download the package `Emulator-PC-Hub-v1.7-win-x64.zip` from [Releases](../../releases).
 2. Extract it to any **writable** folder, e.g. `D:\Emulator PC Hub\` (not to `C:\Program Files`, otherwise the hub
    falls back to `%LOCALAPPDATA%\EmulatorPCHub`).
 3. Start `Emulator PC Hub.exe`.
@@ -234,15 +236,27 @@ Android and iPhone work as additional gamepads through the browser. The hub uses
 
 1. In the hub open **Controllers** and switch on **Phone as controller**. The first time, Windows asks for admin rights
    and PadForge installs its HIDMaestro driver.
-2. Connect the phone to the same Wi-Fi, scan the QR code and accept the certificate warning once. The code opens the
-   **Hub Touch** layout (sticks and buttons at the screen edges, where your thumbs are). Tap the pencil on the phone
-   to move buttons around; your arrangement is kept.
-3. Once: in PadForge select **Xbox #1** → **Add device** → **Hub Touch**, or without an Xbox controller yet
-   **Devices** → **Use It** → **Xbox** (*PadForge open (advanced)* in the hub brings the window up).
+2. Connect the phone to the same Wi-Fi, scan the QR code and accept the certificate warning once. Under **QR code
+   opens** you pick the template: **Hub Touch** (all buttons), **Hub Mario Kart 8** (Switch and Wii U: only the buttons
+   you need, large), **Hub Wii Remote** (with Nunchuk, pointer on the right stick), **Hub Wii U GamePad** (without the
+   touchscreen), one of your own or the home page with all of them.
+3. Once per template: in PadForge select **Xbox #1** → **Add device** → name of the template, or without an Xbox
+   controller yet **Devices** → **Use It** → **Xbox** (*PadForge open (advanced)* in the hub brings the window up).
 
-The phone then appears as an Xbox controller on the next free player slot. It offers buttons and sticks; touchscreen and
-motion controls of DS, 3DS and Wii U are not covered. Rumble works on Android, not on iPhone. PadForge has to run for
-this: the hub starts it (with the Windows admin prompt), or enable *Start at Login* in PadForge to avoid the prompt.
+**Your own templates:** on the phone's home page choose **More Layouts** → **Build Your Own**, place the controls and
+save. They are stored on the PC and available to every phone that connects to it (not to other PCs). The pencil also
+edits the hub's templates; your arrangement is kept.
+
+**Motion (Switch and Wii):** under *QR code opens* pick **Switch Pro with Motion button** and tap **Motion** at the bottom
+right of the phone. PadForge forwards the movement through its motion server (DSU, this PC only), and the hub enters it in
+Eden, Eglantine, Dolphin and Cemu (GamePad) when a game starts. The hub's templates and your own ones send no motion; 3DS and DS are not
+covered.
+
+The phone then appears as an Xbox controller on the next free player slot. It offers buttons and sticks; the consoles'
+touchscreen is not covered. Rumble works on Android, not on iPhone. PadForge has to run for
+this: the hub starts it only when you switch on *Phone as controller* (with the Windows admin prompt), never when the hub
+itself starts. After a restart the switch is therefore off again unless PadForge is still running. Enable *Start at Login*
+in PadForge to avoid the prompt.
 
 ---
 

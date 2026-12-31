@@ -86,8 +86,7 @@ public partial class App : Application
         try
         {
             Hub.ConfigureWheelWizard();
-            // Handy als Controller: nebenher starten, die Oberfläche wartet nicht darauf
-            var phone = Hub.Input.Phone.StartIfEnabledAsync();
+            Hub.Input.Phone.ResetAtStartup();
             await Hub.RefreshLibraryAsync();
             if (window.CurrentPage is IHubPage page)
                 page.OnShown();
@@ -96,7 +95,6 @@ public partial class App : Application
             var idx = Array.IndexOf(Arguments, "--launch");
             if (idx >= 0 && idx + 1 < Arguments.Length && Hub.Library.Find(Arguments[idx + 1]) is { } game)
             {
-                await phone;
                 await window.LaunchAsync(game, Hub.Presets.Active(game));
             }
         }

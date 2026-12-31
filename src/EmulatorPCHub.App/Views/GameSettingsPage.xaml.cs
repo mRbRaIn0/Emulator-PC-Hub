@@ -12,7 +12,7 @@ using EmulatorPCHub.Core.Models;
 
 namespace EmulatorPCHub.App.Views;
 
-/// <summary>Einstellungen eines Spiels aus „Alle Spiele“: Name, Cover, Dateipfad, im Hauptmenü ausblenden.</summary>
+/// <summary>Einstellungen eines Spiels aus „Alle Spiele“: Name, Spielerzahl, Cover, Dateipfad, im Hauptmenü ausblenden.</summary>
 public sealed partial class GameSettingsPage : Page, IHubPage
 {
     private GameEntry? _game;
@@ -81,6 +81,23 @@ public sealed partial class GameSettingsPage : Page, IHubPage
         if (g.Languages.Titles.ContainsKey(_lang) || g.CustomTitle)
             nameButtons.Add(Ui.AsyncAction("Originalnamen verwenden", "", ResetNameAsync));
         Body.Children.Add(Ui.Buttons([.. nameButtons]));
+
+        // Spielerzahl
+        Body.Children.Add(Ui.Header("Spieler"));
+        var players = new TextBox { Text = g.Players, PlaceholderText = "1-4", Width = 160, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 17 };
+        players.KeyDown += (_, e) =>
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter)
+            {
+                SavePlayers(players.Text);
+                e.Handled = true;
+            }
+        };
+        Body.Children.Add(players);
+        Body.Children.Add(Ui.Subtle(g.Special == SpecialPage.MarioKart8Deluxe
+            ? "Leer = automatisch nach Spielversion (ab 4.0.0: 1-8, davor: 1-4)."
+            : "Zum Beispiel 1, 1-2, 1-4 oder 2-8. Leer = keine Angabe."));
+        Body.Children.Add(Ui.Buttons(Ui.Action("Spielerzahl speichern", "", () => SavePlayers(players.Text))));
 
         // Cover
         Body.Children.Add(Ui.Header("Cover"));
@@ -163,6 +180,21 @@ public sealed partial class GameSettingsPage : Page, IHubPage
         _game.Languages.Titles[_lang] = name;
         App.Hub.Library.Save(_game);
         MainWindow.Current.ShowToast("Name gespeichert ✓");
+        Build(keepFocus: true);
+    }
+
+    private void SavePlayers(string input)
+    {
+        if (_game == null)
+            return;
+        if (!PlayerCount.TryNormalize(input, out var players))
+        {
+            MainWindow.Current.ShowToast("Bitte so eingeben: 4, 1-4 oder 2-8");
+            return;
+        }
+        _game.Players = players;
+        App.Hub.Library.Save(_game);
+        MainWindow.Current.ShowToast("Spielerzahl gespeichert ✓");
         Build(keepFocus: true);
     }
 

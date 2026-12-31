@@ -39,6 +39,10 @@
                         <TextBlock x:Name="LabelPlaytime" Text="Spielzeit" FontSize="15" Foreground="{ThemeResource HubSubtleBrush}" />
                         <TextBlock x:Name="InfoPlaytime" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource HubTextBrush}" />
                     </StackPanel>
+                    <StackPanel x:Name="PlayersPanel" Spacing="2" Visibility="Collapsed">
+                        <TextBlock x:Name="LabelPlayers" Text="Spieler" FontSize="15" Foreground="{ThemeResource HubSubtleBrush}" />
+                        <TextBlock x:Name="InfoPlayers" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource HubTextBrush}" />
+                    </StackPanel>
                     <StackPanel Spacing="2">
                         <TextBlock x:Name="InfoLastLabel" Text="Status" FontSize="15" Foreground="{ThemeResource HubSubtleBrush}" />
                         <TextBlock x:Name="InfoLast" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource HubTextBrush}" />

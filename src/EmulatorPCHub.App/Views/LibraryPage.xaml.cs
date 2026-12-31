@@ -3,6 +3,8 @@ using Microsoft.UI.Xaml.Controls;
 using EmulatorPCHub.App.Controls;
 using EmulatorPCHub.App.Services;
 using EmulatorPCHub.Controllers;
+using EmulatorPCHub.Core.Logging;
+using EmulatorPCHub.Library;
 using EmulatorPCHub.Core.Models;
 using EmulatorPCHub.UI.ViewModels;
 
@@ -25,7 +27,7 @@ public sealed partial class LibraryPage : Page, IHubPage
 
     private static readonly (string id, string label)[] Filters =
     [
-        ("all", "Alle"), ("fav", "★ Favoriten"), ("recent", "Zuletzt gespielt"),
+        ("all", "Alle"), ("fav", "★ Favoriten"), ("recent", "Zuletzt gespielt"), ("multi", "Multiplayer"),
         ("gamecube", "GameCube"), ("wii", "Wii"), ("wiiu", "Wii U"), ("switch", "Switch"), ("switch2", "Switch 2"), ("ds", "DS"), ("3ds", "3DS"),
     ];
 
@@ -51,6 +53,7 @@ public sealed partial class LibraryPage : Page, IHubPage
             filterRow.Children.Add(b);
         }
         Body.Children.Add(filterRow);
+        Body.Children.Add(Ui.Buttons(Ui.AsyncAction("Cover aus Ordner importieren …", "\uE8B9", ImportCoversAsync)));
 
         var games = App.Hub.Library.Games.Where(Matches).OrderBy(g => g.DisplayTitle, StringComparer.CurrentCultureIgnoreCase).ToList();
         if (_filter == "recent")
@@ -80,10 +83,68 @@ public sealed partial class LibraryPage : Page, IHubPage
         Body.Children.Add(grid);
     }
 
+    private async Task ImportCoversAsync()
+    {
+        var folder = await Dialogs.PickFolderAsync();
+        if (folder == null)
+            return;
+        try
+        {
+            var library = App.Hub.Library;
+            var images = await Task.Run(() => CoverImport.Images(folder));
+            var matches = CoverImport.Match(library.Games, images);
+            if (matches.Count == 0)
+            {
+                await Dialogs.MessageAsync("Cover importieren",
+                    "Kein Bild passt zu einem Spiel. Benenne die Bilder wie das Spiel oder nach seiner Title-ID, z. B. „Mario Kart Wii.png“ oder „RMCP01.png“.");
+                return;
+            }
+
+            var own = matches.Count(m => library.HasOwnCover(m.Game));
+            if (own == 0)
+            {
+                if (!await Dialogs.ConfirmAsync("Cover importieren", $"Spiele mit passendem Bild: {matches.Count}", "Übernehmen"))
+                    return;
+            }
+            else
+            {
+                var choice = await Dialogs.ShowAsync("Cover importieren",
+                    $"Spiele mit passendem Bild: {matches.Count}. Davon mit eigenem Cover: {own}", "Nur fehlende", "Abbrechen", "Alle ersetzen");
+                if (choice == ContentDialogResult.None)
+                    return;
+                if (choice == ContentDialogResult.Primary)
+                    matches = matches.Where(m => !library.HasOwnCover(m.Game)).ToList();
+            }
+
+            var done = 0;
+            foreach (var match in matches)
+            {
+                try
+                {
+                    library.ImportCover(match.Game, match.Image);
+                    done++;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    HubLog.Warn($"Cover konnte nicht übernommen werden: {match.Image}", ex);
+                }
+            }
+            Build();
+            var missing = library.Games.Count(g => string.IsNullOrEmpty(g.DisplayCoverPath));
+            await Dialogs.MessageAsync("Cover importieren", $"Cover übernommen: {done}. Spiele noch ohne Cover: {missing}");
+        }
+        catch (Exception ex)
+        {
+            HubLog.Warn("Cover-Import fehlgeschlagen", ex);
+            await Dialogs.MessageAsync("Cover importieren", "Das hat nicht geklappt. Details unter Einstellungen → Logs.");
+        }
+    }
+
     private static bool Matches(GameEntry g) => _filter switch
     {
         "fav" => g.IsFavorite,
         "recent" => true,
+        "multi" => PlayerCount.Max(App.Hub.PlayersFor(g)) > 1,
         "gamecube" => g.Platform == HubPlatform.GameCube,
         "wii" => g.Platform == HubPlatform.Wii,
         "wiiu" => g.Platform == HubPlatform.WiiU,

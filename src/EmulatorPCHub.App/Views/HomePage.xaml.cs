@@ -129,6 +129,9 @@ public sealed partial class HomePage : Page, IHubPage
         InfoPlatform.Text = tile.PlatformName;
         InfoPreset.Text = tile.IsSpecial || tile.PresetName != "Standard" ? Loc.T($"Preset: {tile.PresetName}") : Loc.T("Standard");
         InfoPlaytime.Text = Loc.T(tile.PlayTimeText);
+        InfoPlayers.Text = tile.Players;
+        LabelPlayers.Text = Loc.T("Spieler");
+        PlayersPanel.Visibility = tile.Players.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (!string.IsNullOrEmpty(tile.Status))
         {
             InfoLastLabel.Text = Loc.T("Status");

@@ -74,6 +74,14 @@ public sealed class DolphinInputWriter : IInputConfigWriter
                     {
                         wm.Add("Source = 1");
                         wm.AddRange(WithRemap(WiimoteMapping(device, setup.Rumble), device, EmulatedPad.Wiimote, setup.Remap, WiimoteKeys));
+                        if (setup.MotionPadFor(player) is { } dsuPad)
+                        {
+                            // „Hub Wii Remote“ hat für B eine Taste (RB); ein Trigger geht auf dem Touchscreen schlecht
+                            var b = wm.FindLastIndex(line => line.StartsWith("Buttons/B = ", StringComparison.Ordinal));
+                            wm[b] += " | `Shoulder R`";
+                            wm.AddRange(MotionMapping(dsuPad));
+                            UseMotionServer(setup.MotionPort!.Value);
+                        }
                     }
                     break;
             }
@@ -197,6 +205,31 @@ public sealed class DolphinInputWriter : IInputConfigWriter
             "`Shoulder L`", "`Shoulder R`", "`Trigger L`", "`Trigger R`", "`Thumb L`", "`Thumb R`",
             "`Pad N`", "`Pad S`", "`Pad W`", "`Pad E`", "`Left Y+`", "`Left Y-`", "`Left X-`", "`Left X+`",
             "`Right Y+`", "`Right Y-`", "`Right X-`", "`Right X+`", "`Motor L`", "`Motor R`");
+    }
+
+    private const string MotionServerName = "PadForge";
+
+    /// <summary>Beschleunigung und Drehung der Wii Remote aus dem DSU-Server. Der Zeiger bleibt auf dem rechten Stick.</summary>
+    private static IEnumerable<string> MotionMapping(int pad)
+    {
+        string From(string input) => $"`DSUClient/{pad}/{MotionServerName}:{input}`";
+        foreach (var axis in new[] { "Up", "Down", "Left", "Right", "Forward", "Backward" })
+            yield return $"IMUAccelerometer/{axis} = {From("Accel " + axis)}";
+        foreach (var axis in new[] { "Pitch Up", "Pitch Down", "Roll Left", "Roll Right", "Yaw Left", "Yaw Right" })
+            yield return $"IMUGyroscope/{axis} = {From("Gyro " + axis)}";
+        // Zeigen per Gyro driftet ohne Zurücksetzen und würde den Stick-Zeiger überlagern
+        yield return "IMUIR/Enabled = False";
+    }
+
+    /// <summary>Trägt den DSU-Server in Dolphins DSUClient.ini ein; andere Einträge bleiben.</summary>
+    private void UseMotionServer(int port)
+    {
+        var ini = new IniFile(Path.Combine(ConfigDir, "DSUClient.ini"));
+        var others = (ini.Get("Server", "Entries") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
+            .Where(entry => !entry.StartsWith(MotionServerName + ":", StringComparison.Ordinal));
+        ini.Set("Server", "Enabled", "True");
+        ini.Set("Server", "Entries", string.Join(";", others.Append($"{MotionServerName}:127.0.0.1:{port}")) + ";");
+        ini.Save();
     }
 
     private static IEnumerable<string> GameCubeMapping(ControllerDescriptor d, bool rumble)

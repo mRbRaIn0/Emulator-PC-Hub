@@ -45,6 +45,8 @@ oder Mods und **lädt so etwas auch nicht herunter**. Alles, was gespielt wird, 
 
 **Bibliothek**
 - Scannt deine Spieleordner und erkennt Titel anhand von Disc-Headern bzw. Title-IDs
+- **Cover aus einem Ordner importieren** (*Alle Spiele*): Zuordnung per Title-ID bzw. Disc-ID oder Spielname, ohne Downloads
+- Spielerzahl je Spiel („1-4“) im Hauptmenü und Filter **Multiplayer** unter *Alle Spiele*
 - Erkennt Updates und DLCs zu einem Spiel und bindet sie im Emulator als externe Inhalte ein (keine NAND-Installation nötig)
 - Favoriten, zuletzt gespielt, Filter pro System, eigene Cover (Zuschneiden im Hub) – ohne Cover erzeugt der Hub
   eine eigene Kachel aus Systemfarbe, Monogramm und Titel
@@ -168,7 +170,7 @@ mitgeliefert, angeboten oder automatisch heruntergeladen:
 
 ## Installation
 
-1. Unter [Releases](../../releases) das Paket `Emulator-PC-Hub-v1.6-win-x64.zip` herunterladen.
+1. Unter [Releases](../../releases) das Paket `Emulator-PC-Hub-v1.7-win-x64.zip` herunterladen.
 2. In einen beliebigen, **beschreibbaren** Ordner entpacken, z. B. `D:\Emulator PC Hub\` (nicht nach `C:\Program Files`,
    sonst weicht der Hub auf `%LOCALAPPDATA%\EmulatorPCHub` aus).
 3. `Emulator PC Hub.exe` starten.
@@ -232,16 +234,27 @@ Android und iPhone werden über den Browser zu weiteren Gamepads. Der Hub nutzt 
 
 1. Im Hub **Controller** öffnen und **Handy als Controller** einschalten. Beim ersten Mal fragt Windows nach
    Admin-Rechten und PadForge installiert seinen Treiber HIDMaestro.
-2. Handy ins selbe WLAN bringen, QR-Code scannen und die Zertifikatswarnung einmal bestätigen. Der Code öffnet die
-   Anordnung **Hub Touch** (Sticks und Tasten an den Bildschirmrändern, wo die Daumen liegen). Über das Stift-Symbol am
-   Handy kannst du Tasten verschieben; deine Anordnung bleibt erhalten.
-3. Einmalig: in PadForge **Xbox #1** wählen → **Gerät hinzufügen** → **Hub Touch**, oder ohne vorhandenen
+2. Handy ins selbe WLAN bringen, QR-Code scannen und die Zertifikatswarnung einmal bestätigen. Unter **QR-Code öffnet**
+   wählst du die Vorlage: **Hub Touch** (alle Tasten), **Hub Mario Kart 8** (Switch und Wii U: nur die nötigen, große
+   Tasten), **Hub Wii Remote** (mit Nunchuk, Zeiger auf dem rechten Stick), **Hub Wii U GamePad** (ohne Touchscreen), eine
+   eigene oder die Startseite mit allen.
+3. Je Vorlage einmal: in PadForge **Xbox #1** wählen → **Gerät hinzufügen** → Name der Vorlage, oder ohne vorhandenen
    Xbox-Controller **Geräte** → **Verwenden** → **Xbox** (*PadForge öffnen (Advanced)* im Hub holt das Fenster nach vorne).
 
+**Eigene Vorlagen:** am Handy auf der Startseite **More Layouts** → **Build Your Own**, Elemente setzen und speichern.
+Sie liegen auf dem PC und sind für alle Handys da, die sich mit ihm verbinden (nicht für andere PCs). Über das
+Stift-Symbol änderst du auch die Vorlagen des Hubs; deine Anordnung bleibt erhalten.
+
+**Bewegung (Switch und Wii):** Unter *QR-Code öffnet* **Switch Pro mit Motion-Knopf** wählen und am Handy unten rechts auf
+**Motion** tippen. PadForge reicht die Bewegung über seinen Motion-Server (DSU, nur auf diesem PC) weiter, der Hub trägt ihn
+beim Spielstart in Eden, Eglantine, Dolphin und Cemu (GamePad) ein. Die Vorlagen des Hubs und selbst gebaute senden keine Bewegung; 3DS und
+DS sind nicht abgedeckt.
+
 Danach erscheint das Handy als Xbox-Controller auf dem nächsten freien Spielerplatz. Es bietet Tasten und Sticks;
-Touchscreen und Bewegungssteuerung von DS, 3DS und Wii U sind nicht abgedeckt. Vibration geht auf Android, nicht auf dem
-iPhone. PadForge muss dafür laufen: Der Hub startet es (mit der Admin-Abfrage von Windows), oder du schaltest in PadForge
-*Start bei Anmeldung* ein, dann entfällt die Abfrage.
+der Touchscreen der Konsolen ist nicht abgedeckt. Vibration geht auf Android, nicht auf dem
+iPhone. PadForge muss dafür laufen: Der Hub startet es erst, wenn du *Handy als Controller* einschaltest (mit der Admin-Abfrage von
+Windows), nie schon beim eigenen Start. Nach einem Neustart steht der Schalter deshalb wieder auf aus, außer PadForge läuft
+noch. Mit *Start bei Anmeldung* in PadForge entfällt die Abfrage.
 
 ---
 

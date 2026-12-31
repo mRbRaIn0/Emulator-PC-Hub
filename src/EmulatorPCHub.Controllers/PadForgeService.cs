@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 using EmulatorPCHub.Core;
 using EmulatorPCHub.Core.Logging;
@@ -19,6 +20,8 @@ public sealed class PadForgeService
 {
     public const string PipeName = "PadForge.Control";
     private readonly AppPaths _paths;
+    // Nur ein Start gleichzeitig: während der Admin-Abfrage gibt es noch keinen Prozess, ein zweiter Aufruf würde ein zweites PadForge starten
+    private readonly SemaphoreSlim _start = new(1, 1);
 
     public PadForgeService(AppPaths paths)
     {
@@ -118,6 +121,9 @@ public sealed class PadForgeService
         Set("CloseToTray", "true");
         if (webController is { } on)
             Set("EnableWebController", on ? "true" : "false");
+        // Die Bewegung des Handys erreicht die Emulatoren nur über den Motion-Server (DSU, hört nur auf diesem PC)
+        if (webController == true)
+            Set("EnableDsuMotionServer", "true");
     }
 
     public const int DefaultWebControllerPort = 8080;
@@ -129,6 +135,17 @@ public sealed class PadForgeService
         int.TryParse(appSettings?.Element("WebControllerPort")?.Value, out var port) && port is > 0 and <= 65535
             ? port
             : DefaultWebControllerPort;
+
+    public const int DefaultMotionServerPort = 26760;
+
+    /// <summary>Port des Motion-Servers (DSU) laut PadForge.xml.</summary>
+    public int MotionServerPort =>
+        int.TryParse(ReadAppSettings()?.Element("DsuMotionServerPort")?.Value, out var port) && port is > 0 and <= 65535
+            ? port
+            : DefaultMotionServerPort;
+
+    /// <summary>Ist der Motion-Server in PadForge.xml eingeschaltet?</summary>
+    public bool MotionServerConfigured => IsTrue(ReadAppSettings(), "EnableDsuMotionServer");
 
     /// <summary>Ist der Web Controller in PadForge.xml eingeschaltet?</summary>
     public bool WebControllerConfigured => IsTrue(ReadAppSettings(), "EnableWebController");
@@ -165,26 +182,34 @@ public sealed class PadForgeService
     };
 
     /// <summary>
-    /// Legt die Touch-Anordnung <see cref="PhoneLayout"/> im laufenden Web Controller an, falls sie fehlt.
-    /// Eine vom Nutzer am Handy umgebaute bleibt, wie sie ist.
+    /// Legt fehlende Vorlagen des Hubs (<see cref="PhoneLayout.All"/>) im laufenden Web Controller an und liefert alle dort
+    /// gespeicherten, auch die selbst gebauten. Am Handy umgebaute bleiben, wie sie sind. Null, wenn das nicht klappt.
     /// </summary>
-    public static async Task<bool> EnsurePhoneLayoutAsync(string scheme, int port, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<(string Id, string Name)>?> SyncPhoneLayoutsAsync(string scheme, int port, CancellationToken ct = default)
     {
         using var http = LoopbackClient();
         var url = $"{scheme}://127.0.0.1:{port}/api/custom-layouts";
         try
         {
-            if ((await http.GetStringAsync(url, ct)).Contains($"\"{PhoneLayout.Id}\"", StringComparison.Ordinal))
-                return true;
-            using var content = new StringContent(PhoneLayout.ToJson(), Encoding.UTF8, "application/json");
-            using var reply = await http.PostAsync(url, content, ct);
-            HubLog.Info($"PadForge: Touch-Anordnung „{PhoneLayout.Name}“ angelegt → {(int)reply.StatusCode}");
-            return reply.IsSuccessStatusCode;
+            using var doc = JsonDocument.Parse(await http.GetStringAsync(url, ct));
+            var layouts = doc.RootElement.EnumerateArray()
+                .Select(l => (Id: l.GetProperty("id").GetString()!, Name: l.TryGetProperty("name", out var n) ? n.GetString()! : "Custom Pad"))
+                .ToList();
+            foreach (var layout in PhoneLayout.All.Where(l => layouts.All(x => x.Id != l.Id)))
+            {
+                using var content = new StringContent(layout.ToJson(), Encoding.UTF8, "application/json");
+                using var reply = await http.PostAsync(url, content, ct);
+                HubLog.Info($"PadForge: Vorlage „{layout.Name}“ angelegt → {(int)reply.StatusCode}");
+                if (reply.IsSuccessStatusCode)
+                    layouts.Add((layout.Id, layout.Name));
+            }
+            return layouts;
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException
+                                   || ex is OperationCanceledException && !ct.IsCancellationRequested)
         {
-            HubLog.Warn("Touch-Anordnung konnte nicht angelegt werden", ex);
-            return false;
+            HubLog.Warn("Handy-Vorlagen konnten nicht gelesen oder angelegt werden", ex);
+            return null;
         }
     }
 
@@ -201,6 +226,19 @@ public sealed class PadForgeService
 
     /// <summary>Startet PadForge im Hintergrund (Windows fragt per UAC nach Administratorrechten).</summary>
     public async Task<bool> EnsureRunningAsync(CancellationToken ct = default, bool? webController = null)
+    {
+        await _start.WaitAsync(ct);
+        try
+        {
+            return await StartAsync(ct, webController);
+        }
+        finally
+        {
+            _start.Release();
+        }
+    }
+
+    private async Task<bool> StartAsync(CancellationToken ct, bool? webController)
     {
         var exe = ExePath;
         if (exe == null)
@@ -276,28 +314,14 @@ public sealed class PadForgeService
     }
 
     /// <summary>
-    /// Fenster zeigen: läuft PadForge schon, holt es die Pipe nach vorne (ein zweiter Start würde erneut nach Admin-Rechten fragen).
+    /// Fenster zeigen (Advanced): startet PadForge, falls nötig, und holt es über die Pipe nach vorne. Ein laufendes wird nie
+    /// ein zweites Mal gestartet (das meldet nur „läuft bereits“).
     /// </summary>
-    public async Task ShowAsync()
+    /// <returns>false, wenn kein Fenster nach vorne geholt werden konnte.</returns>
+    public async Task<bool> ShowAsync(bool webController)
     {
-        if (IsRunning && (await SendAsync("show"))?.StartsWith("ok", StringComparison.Ordinal) == true)
-            return;
-        Open();
-    }
-
-    /// <summary>PadForge sichtbar öffnen (Advanced).</summary>
-    public void Open()
-    {
-        var exe = ExePath;
-        if (exe == null)
-            return;
-        try
-        {
-            Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Folder, UseShellExecute = true });
-        }
-        catch (System.ComponentModel.Win32Exception ex)
-        {
-            HubLog.Warn("PadForge-Start abgelehnt (UAC?)", ex);
-        }
+        if ((!IsRunning || _start.CurrentCount == 0) && !await EnsureRunningAsync(webController: webController))
+            return false;
+        return (await SendAsync("show"))?.StartsWith("ok", StringComparison.Ordinal) == true;
     }
 }

@@ -56,6 +56,7 @@ public sealed class ControllerCoordinator
             Rumble = profile.Rumble,
             RealWiimotesInFreeSlots = Profiles.RealWiimotesInFreeSlots && game.Platform == HubPlatform.Wii,
             Remap = profile.Remap.ToList(),
+            MotionPort = Profiles.PhoneController && PadForge.ExePath != null ? PadForge.MotionServerPort : null,
         };
         var slots = Controllers.SdlAvailable
             ? Controllers.Devices.Where(d => d.Player > 0).ToDictionary(d => d.Player, Controllers.Describe)
@@ -76,7 +77,7 @@ public sealed class ControllerCoordinator
                 mode = PlayerMode.Native;
                 reason += " – PadForge ist nicht installiert/aktiv, Gerät wird direkt übergeben";
             }
-            var pad = binding.Pad == EmulatedPad.Auto ? CompatibilityPolicy.DefaultPad(backendId, game, device) : binding.Pad;
+            var pad = binding.Pad == EmulatedPad.Auto ? CompatibilityPolicy.DefaultPad(backendId, game, device, p) : binding.Pad;
             setup.Players.Add(new ResolvedPlayer(p, device, mode, pad, reason));
         }
         return setup;
@@ -260,7 +261,7 @@ public sealed class ControllerCoordinator
     {
         progress?.Report("Kompatibilitätsschicht (PadForge) wird gestartet …");
         var before = Controllers.Devices.Select(d => d.Key).ToHashSet();
-        if (!await PadForge.EnsureRunningAsync(webController: Profiles.PhoneController ? true : null))
+        if (!await PadForge.EnsureRunningAsync(webController: Profiles.PhoneController))
         {
             HubLog.Warn("PadForge nicht erreichbar – Controller werden direkt übergeben");
             return WithMode(setup, PlayerMode.Native);
@@ -292,7 +293,7 @@ public sealed class ControllerCoordinator
         }
 
         var physicalXbox = Controllers.Devices.Count(d => before.Contains(d.Key) && d.Kind == ControllerKind.Xbox);
-        var result = new InputSetup { ManageMappings = setup.ManageMappings, Rumble = setup.Rumble, RealWiimotesInFreeSlots = setup.RealWiimotesInFreeSlots, Remap = setup.Remap };
+        var result = new InputSetup { ManageMappings = setup.ManageMappings, Rumble = setup.Rumble, RealWiimotesInFreeSlots = setup.RealWiimotesInFreeSlots, Remap = setup.Remap, MotionPort = setup.MotionPort };
         var k = 0;
         foreach (var p in setup.Players)
         {
@@ -320,7 +321,7 @@ public sealed class ControllerCoordinator
 
     private static InputSetup WithMode(InputSetup setup, PlayerMode mode)
     {
-        var copy = new InputSetup { ManageMappings = setup.ManageMappings, Rumble = setup.Rumble, RealWiimotesInFreeSlots = setup.RealWiimotesInFreeSlots, Remap = setup.Remap };
+        var copy = new InputSetup { ManageMappings = setup.ManageMappings, Rumble = setup.Rumble, RealWiimotesInFreeSlots = setup.RealWiimotesInFreeSlots, Remap = setup.Remap, MotionPort = setup.MotionPort };
         copy.Players.AddRange(setup.Players.Select(p => p with { Mode = mode }));
         return copy;
     }

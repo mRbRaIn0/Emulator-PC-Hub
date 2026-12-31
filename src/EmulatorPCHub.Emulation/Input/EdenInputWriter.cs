@@ -98,6 +98,13 @@ public sealed class EdenInputWriter : IInputConfigWriter
             var motion = d.Kind is ControllerKind.PlayStation5 or ControllerKind.PlayStation4 or ControllerKind.SwitchPro or ControllerKind.JoyCon
                 ? $"engine:sdl,motion:0,port:{port},guid:{guid}"
                 : "[empty]";
+            if (setup.MotionPadFor(player) is { } dsuPad)
+            {
+                // Handy: Bewegung kommt über das DSU-Protokoll; die GUID steht bei Eden für die Server-Adresse 127.0.0.1
+                motion = $"engine:cemuhookudp,motion:0,pad:{dsuPad},port:{setup.MotionPort},guid:0000000000000000000000007f000001";
+                ini.Set(Section, "enable_udp_controller", true);
+                ini.Set(Section, "udp_input_servers", $"127.0.0.1:{setup.MotionPort}");
+            }
             foreach (var m in Motions)
                 ini.Set(Section, prefix + m, motion);
         }

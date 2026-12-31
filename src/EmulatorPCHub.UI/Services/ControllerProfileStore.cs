@@ -18,6 +18,7 @@ public sealed class ControllerProfileStore
         [JsonPropertyName("realWiimotesInFreeSlots")] public bool RealWiimotesInFreeSlots { get; set; } = true;
         [JsonPropertyName("confirmWithSouth")] public bool ConfirmWithSouth { get; set; } = true;
         [JsonPropertyName("phoneController")] public bool PhoneController { get; set; }
+        [JsonPropertyName("phoneLayout")] public string PhoneLayoutId { get; set; } = "epchubtouch";
     }
 
     private readonly string _file;
@@ -49,6 +50,17 @@ public sealed class ControllerProfileStore
         set
         {
             _data.PhoneController = value;
+            Save();
+        }
+    }
+
+    /// <summary>Vorlage, die der QR-Code für das Handy öffnet; leer = Startseite mit allen Vorlagen.</summary>
+    public string PhoneLayoutId
+    {
+        get => _data.PhoneLayoutId;
+        set
+        {
+            _data.PhoneLayoutId = value;
             Save();
         }
     }

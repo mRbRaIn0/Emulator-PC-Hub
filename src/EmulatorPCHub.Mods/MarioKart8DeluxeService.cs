@@ -28,6 +28,10 @@ public sealed partial class MarioKart8DeluxeService
     /// <summary>CTGP Deluxe 1.1.x setzt Spielversion 3.0.3 voraus.</summary>
     public const string CtgpRequiredGameVersion = "3.0.3";
 
+    /// <summary>Spielerzahl je Spielversion: ab 4.0.0 bis zu 8, davor (auch CTGP Deluxe mit 3.0.3) bis zu 4.</summary>
+    public static string PlayersForVersion(string? version) =>
+        System.Version.TryParse(version, out var v) && v >= new System.Version(4, 0, 0) ? "1-8" : "1-4";
+
     private readonly SwitchModManager _mods;
     private readonly Func<SwitchEmulatorAdapter> _adapter;
     private readonly LibraryService _library;

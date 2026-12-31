@@ -53,6 +53,21 @@ public class PadForgeSettingsTests
     }
 
     [Fact]
+    public void Hub_start_switches_the_phone_controller_off_when_PadForge_is_not_running()
+    {
+        using var hub = new TempHub();
+        var padForge = new PadForgeService(hub.Paths);
+        Assert.SkipWhen(padForge.IsRunning, "PadForge läuft auf diesem PC");
+        new ControllerProfileStore(hub.Paths).PhoneController = true;
+        var phone = new PhoneControllerService(padForge, new ControllerProfileStore(hub.Paths));
+
+        phone.ResetAtStartup();
+
+        Assert.Equal(PhoneStatus.Off, phone.Status);
+        Assert.False(new ControllerProfileStore(hub.Paths).PhoneController);
+    }
+
+    [Fact]
     public async Task Without_PadForge_the_phone_controller_reports_it_and_remembers_the_switch()
     {
         using var hub = new TempHub();
@@ -147,50 +162,59 @@ public class WebControllerProbeTests
     }
 
     [Fact]
-    public async Task Touch_layout_is_saved_only_when_it_is_missing()
+    public async Task Missing_templates_are_saved_and_own_ones_are_listed()
     {
         var ct = TestContext.Current.CancellationToken;
         var missing = new System.Collections.Concurrent.ConcurrentQueue<string>();
         var present = new System.Collections.Concurrent.ConcurrentQueue<string>();
         var (emptyPort, empty) = Serve("[]", null, missing);
-        var (fullPort, full) = Serve($"[{{\"id\":\"{PhoneLayout.Id}\"}}]", null, present);
+        var stored = string.Join(",", PhoneLayout.All.Select(l => $"{{\"id\":\"{l.Id}\",\"name\":\"{l.Name}\"}}"));
+        var (fullPort, full) = Serve($"[{stored},{{\"id\":\"c1\",\"name\":\"Meine Vorlage\"}}]", null, present);
         try
         {
-            Assert.True(await PadForgeService.EnsurePhoneLayoutAsync("http", emptyPort, ct));
-            Assert.True(await PadForgeService.EnsurePhoneLayoutAsync("http", fullPort, ct));
+            var created = await PadForgeService.SyncPhoneLayoutsAsync("http", emptyPort, ct);
+            Assert.Equal(PhoneLayout.All.Select(l => l.Id), created!.Select(l => l.Id));
+            var listed = await PadForgeService.SyncPhoneLayoutsAsync("http", fullPort, ct);
+            Assert.Contains(("c1", "Meine Vorlage"), listed!);
         }
         finally
         {
             empty.Stop();
             full.Stop();
         }
-        Assert.Contains(missing, r => r.StartsWith("POST /api/custom-layouts", StringComparison.Ordinal));
-        Assert.DoesNotContain(present, r => r.StartsWith("POST", StringComparison.Ordinal)); // eigene Anordnung bleibt
+        Assert.Equal(PhoneLayout.All.Count, missing.Count(r => r.StartsWith("POST /api/custom-layouts", StringComparison.Ordinal)));
+        Assert.DoesNotContain(present, r => r.StartsWith("POST", StringComparison.Ordinal)); // umgebaute Vorlagen bleiben
+        Assert.Null(await PadForgeService.SyncPhoneLayoutsAsync("http", emptyPort, ct)); // niemand hört mehr
     }
 
     [Fact]
-    public void Touch_layout_fits_the_screen_without_overlaps()
+    public void Templates_fit_the_screen_without_overlaps()
     {
-        var all = PhoneLayout.Widgets;
-        foreach (var w in all)
+        foreach (var layout in PhoneLayout.All)
         {
-            Assert.True(w.X >= 0 && w.Y >= 0 && w.X + w.Width <= PhoneLayout.BoardWidth && w.Y + w.Height <= PhoneLayout.BoardHeight,
-                $"{w.Kind} {w.Code} ragt über den Rand");
-        }
-        for (var i = 0; i < all.Count; i++)
-        for (var j = i + 1; j < all.Count; j++)
-        {
-            var (a, b) = (all[i], all[j]);
-            Assert.False(a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height,
-                $"{a.Kind} {a.Code} überlappt {b.Kind} {b.Code}");
+            var all = layout.Widgets;
+            foreach (var w in all)
+            {
+                Assert.True(w.X >= 0 && w.Y >= 0 && w.X + w.Width <= PhoneLayout.BoardWidth && w.Y + w.Height <= PhoneLayout.BoardHeight,
+                    $"{layout.Name}: {w.Kind} {w.Code} ragt über den Rand");
+                Assert.True(w.Label.Length <= 12);
+            }
+            for (var i = 0; i < all.Count; i++)
+            for (var j = i + 1; j < all.Count; j++)
+            {
+                var (a, b) = (all[i], all[j]);
+                Assert.False(a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height,
+                    $"{layout.Name}: {a.Kind} {a.Code} überlappt {b.Kind} {b.Code}");
+            }
+            Assert.True(layout.Id.All(char.IsAsciiLetterOrDigit));
+            Assert.Contains("\"aspect\":2.16", layout.ToJson());
         }
         // Alle Tasten eines Xbox-Controllers, die ein Spiel braucht
         foreach (var code in new[] { 0, 1, 2, 3, 4, 5, 6, 7, 10 })
-            Assert.Single(all, w => w.Kind == "button" && w.Code == code);
-        Assert.Equal(2, all.Count(w => w.Kind == "stick"));
-        Assert.Equal(2, all.Count(w => w.Kind == "slider"));
-        Assert.True(PhoneLayout.Id.All(char.IsAsciiLetterOrDigit));
-        Assert.Contains("\"aspect\":2.16", PhoneLayout.ToJson());
+            Assert.Single(PhoneLayout.Touch.Widgets, w => w.Kind == "button" && w.Code == code);
+        Assert.Equal(2, PhoneLayout.Touch.Widgets.Count(w => w.Kind == "stick"));
+        Assert.Equal(2, PhoneLayout.Touch.Widgets.Count(w => w.Kind == "slider"));
+        Assert.Equal("Gas", PhoneLayout.MarioKart8.Widgets.Single(w => w.Kind == "button" && w.Code == 1).Label);
     }
 
     [Fact]
@@ -330,7 +354,12 @@ public class PhoneControllerTextTests : IDisposable
             "PadForge läuft noch nicht. Beim Start fragt Windows nach Admin-Rechten.",
             "1. Handy ins selbe WLAN bringen und den Code mit der Kamera scannen.",
             "2. Die Zertifikatswarnung im Browser einmal bestätigen.",
-            "3. Einmal in PadForge zuweisen: „Xbox #1“ → „Gerät hinzufügen“ → „Hub Touch“ (ohne Xbox-Controller: „Geräte“ → „Verwenden“ → „Xbox“).",
+            "3. Jede Vorlage einmal in PadForge zuweisen: „Xbox #1“ → „Gerät hinzufügen“ → Name der Vorlage (ohne Xbox-Controller: „Geräte“ → „Verwenden“ → „Xbox“).",
+            "Switch Pro mit Motion-Knopf",
+            "Bewegungsspiele (Switch, Wii): „Switch Pro mit Motion-Knopf“ wählen, am Handy unten rechts auf „Motion“ tippen und erlauben.",
+            "QR-Code öffnet",
+            "Startseite (alle Vorlagen)",
+            "Eigene Vorlage: auf der Startseite am Handy „More Layouts“ → „Build Your Own“. Sie ist für alle Handys an diesem PC da und steht hier in der Auswahl.",
             "Tasten anders anordnen: am Handy auf das Stift-Symbol tippen, verschieben und speichern.",
             "Lädt die Seite nicht: prüfen, ob die Windows-Firewall PadForge erlaubt.",
             "Handy-Controller bereit",
@@ -339,6 +368,8 @@ public class PhoneControllerTextTests : IDisposable
             "Retro Rewind online spielen?",
             "Mit Onlinespiel",
             "Ohne Onlinespiel",
+            "PadForge läuft, das Fenster ließ sich aber nicht öffnen. Klicke das PadForge-Symbol im Infobereich (unten rechts) an. ",
+            "Hilft das nicht: PadForge im Task-Manager beenden und unter Komponenten auf den neuesten Stand bringen.",
         })
         {
             var english = Loc.T(text);
